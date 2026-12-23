@@ -1,19 +1,22 @@
-# ARES köprüsü — veri alışverişi şeması
+# ARES köprüsü — veri alışverişi şeması (sürüm 2)
 
-SysML Modelleyici, kapalı ağdaki iş bilgisayarında dil modeli çalıştırmadan, ARES gibi **yerel bir LLM türetme sistemiyle** dosya üzerinden çalışır:
+SysML Modelleyici ile ARES ayrı uygulamalardır; aralarında yalnız JSON gider. Karşı taraf ARES deposundaki `integrations/sysml` klasörüdür; ARES'in motoru ve prompt'u değişmez.
 
-1. **Araçlar ▾ → ARES bağlam paketini dışa aktar (JSON)** — `<model> - ARES bağlam paketi.json`
-2. Paket ARES'in çalıştığı makineye taşınır; ARES önerilerini aşağıdaki **çıktı şemasında** JSON olarak üretir.
-3. **Gereksinimler ▾ → ARES önerilerini içe aktar (JSON)** — öneriler türetme sihirbazında **ARES (yerel LLM)** kuralı altında görünür; kurallı önerilerle aynı inceleme, kalite denetimi, kabul ve izlenebilirlik akışından geçer.
-4. **Gereksinimler ▾ → Türetme karşılaştırma raporu** — kurallı türetme ile ARES'in kabul oranı, kalite bulguları, kabulden sonra düzenlenme oranı ve kapsadığı kategoriler (Excel).
+| Yol | Ne zaman | Nasıl |
+|---|---|---|
+| Doğrudan | ARES aynı bilgisayarda | `python -m integrations.sysml --servis` → Gereksinimler ▾ → ARES ile gereksinim türet… → Türet |
+| Dosya | Kapalı ağdaki bilgisayar | Paketi kaydet → `python -m integrations.sysml "paket.json"` → Öneri dosyasını al… |
+| Var olan ARES çıktısı | `data/output/*.json` | Gereksinimler ▾ → ARES önerilerini içe aktar (dönüştürme gerekmez) |
 
-İçe aktarılan öneriler modelde (`aresInbox`) saklanır; dosya kaydedilip yeniden açıldığında da sihirbazda görünür. Aynı öneri ikinci kez içe aktarılırsa (aynı `id` veya aynı seviye + alt sistem + metin) yinelenmez.
+İçe aktarılan öneriler modelde birikir (`aresInbox`); aynı `id` ikinci kez eklenmez. Kabul, ret ve izlenebilirlik kurallı türetmeyle aynı akıştan geçer.
 
-## Bağlam paketi (`schema: "sysml-modeler/ares-context"`, sürüm 1)
+## Bağlam paketi (`schema: "sysml-modeler/ares-context"`, sürüm 2)
 
 | Alan | İçerik |
 |---|---|
-| `model` | model adı, gizlilik derecesi |
+| `model` | model adı, `uid`, gizlilik derecesi |
+| `stakeholder` | `text` — ARES'e giden ham paydaş metni; `useModel` — modelden bağlam metni üretilsin mi |
+| `options` | `model` (Ollama modeli), `subsystems`, `improvements` |
 | `conventions` | dil (`tr`), zorunluluk eki (`-ecektir / -acaktır`), kimlik önekleri, doğrulama yöntemleri, seviyeler, kategoriler |
 | `instructions` | dil modeline yönerge (tek zorunluluk fiili, birimli sayılar, yer tutucu yok, `sources` doldurulmalı) |
 | `outputSchema` | beklenen çıktının örnek yapısı |
@@ -26,13 +29,14 @@ SysML Modelleyici, kapalı ağdaki iş bilgisayarında dil modeli çalıştırma
 | `failureModes[]` | `id, name, item, effect, S, rpn, action` |
 | `gaps[]` | kapsama haritasındaki boş hücreler: `block, blockName, category, categoryName` |
 
-## ARES çıktısı (`schema: "ares/suggestions"`, sürüm 1)
+## ARES çıktısı (`schema: "ares/suggestions"`, sürüm 2; sürüm 1 de kabul edilir)
 
 ```json
 {
   "schema": "ares/suggestions",
-  "version": 1,
-  "engine": "ARES v5",
+  "version": 2,
+  "engine": "ARES",
+  "run": {"model": "gemma4:12b", "commit": "…", "seconds": 412},
   "suggestions": [
     {
       "id": "ares-0001",
@@ -60,13 +64,22 @@ SysML Modelleyici, kapalı ağdaki iş bilgisayarında dil modeli çalıştırma
 | `title` | hayır | gereksinim başlığı |
 | `verification` | hayır | Test / Analiz / Muayene / Gösterim (virgülle birden fazla) |
 | `category` | hayır | `fonk, perf, ara, cevre, emc, guv, bakim, emn, fiz` — kapsama haritasında kullanılır |
-| `parent` | hayır | üst gereksinimin eleman id'si **veya** kimliği (`SYS-001`) → DeriveReqt |
+| `parent` | hayır | aynı dosyadaki bir önerinin `aresId` değeri, modeldeki eleman id'si **veya** gereksinim kimliği (`SYS-001`) → DeriveReqt |
+| `aresId` | hayır | ARES'in kendi kimliği (`SRS-MPERF-001`); koşular arasında yinelenebilir, bu yüzden `id` ayrıca verilir |
+| `verificationCriteria` | hayır | "Doğrulama ölçütü" özelliği; test iskeletinde kabul ölçütü |
+| `sourceText` | hayır | Müşteri isteri alanı (boşsa) |
+| `tbd` | hayır | "TBD / varsayım" özelliği; doluyken doğrulama uyarır |
+| `implicit` | hayır | örtük gereksinim işareti |
 | `satisfiedBy` | hayır | blok id'si veya adı → Satisfy |
 | `sources` | hayır | modelde var olan eleman id'leri; kaynak silinirse öneri "kaynak yok" olur |
 | `id` | hayır | kararlı kimlik; yoksa seviye + alt sistem + metinden üretilir |
 | `rationale`, `confidence` | hayır | öneri satırında not olarak gösterilir |
 
-Kök nesne yerine doğrudan öneri dizisi (`[ {...}, {...} ]`) de kabul edilir.
+Kök nesne yerine doğrudan öneri dizisi ya da ARES'in ham çıktısı (`statement`, `source_text`, `parent_id`… alanlı dizi veya `{requirements: […]}`) de kabul edilir.
+
+## Geri bildirim (`schema: "ares/feedback"`, sürüm 1)
+
+`summary` (kabul, düzenlendi, ret, iptal, bekliyor; `acceptRate`, `untouchedRate`) ve her öneri için: `decision`, `generated`, `final`, `issues[]` (INCOSE bulguları), `openTbd[]`, `trace {parents, children, satisfiedBy, verifiedBy}`, `sourceText`.
 
 ## Karşılaştırma raporu ölçütleri
 

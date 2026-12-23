@@ -14,6 +14,15 @@ dup = [k for k in dup if k not in ('$', 'cur')]  # inceleme paketi şablon dizes
 if dup:
     print('HATA: aynı adla birden fazla üst düzey tanım:', ', '.join(sorted(set(dup)))); sys.exit(2)
 out = rd('src/head.html') + js + rd('src/tail.html')
+# İçerik güvenlik ilkesi: yalnız uygulamanın kendi betiği çalışır (sha256); satır içi olay işleyicileri ve dış adresler engellenir.
+# connect-src yalnız bu bilgisayardaki ARES servisi içindir.
+import base64, hashlib
+body = re.findall(r'<script>(.*?)</script>', out, re.S)
+assert len(body) == 1, 'tek bir <script> bloğu beklenir'
+sha = base64.b64encode(hashlib.sha256(body[0].encode('utf-8')).digest()).decode()
+csp = ("default-src 'none'; script-src 'sha256-%s'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; "
+       "connect-src http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'") % sha
+out = out.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="%s">' % csp, 1)
 dst = os.path.join(R, 'app/sysml-modeler.html')
 if '--check' in sys.argv:
     same = open(dst, encoding='utf-8').read() == out

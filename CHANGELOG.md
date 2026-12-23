@@ -1,5 +1,31 @@
 # Değişiklik Günlüğü
 
+## v1.57.0 — 2026-12-23
+
+- **XMI'da sıralama diyagramları:** etkileşim, yaşam çizgisi (tipiyle), mesaj (senkron / asenkron / yanıt, found / lost), birleşik parça (alt / opt / loop…; koşullar ve iç içe yapı) ve `ref` UML 2.5 `uml:Interaction` olarak dışa ve içe aktarılır. Yerleşim bilgisi olmayan dosyada diyagram mesaj sırasından kurulur. Gidiş–dönüş kendi dosyalarımızla doğrulandı; **Cameo'da açılışı denenmedi**
+- **Parametrik eşbenzetim** (simülasyon çubuğu → Parametrik bağ; varsayılan kapalı, diyagram başına hatırlanır): bağlam bloğunun ve part'larının kısıt blokları her adımda o anki değerlerle çözülür. Varsayılan değeri olan değişkenler girdi, olmayanlar çıktıdır; yalnız girdi değişince yeniden çözülür
+
+## v1.56.0 — 2026-12-23
+
+- **ARES ile gereksinim türet:** paydaş metni (yazma, Word / metin dosyası, müşteri isterleri) → ARES → türetme sihirbazı. İki yol: aynı bilgisayardaki yerel servise doğrudan (ilerleme, iptal, pencere kapalıyken durum çubuğu) veya paket dosyası
+- ARES'in kendi çıktısı da (`data/output/*.json`) doğrudan içe aktarılır. Doğrulama ölçütü ve TBD özel özelliklere, kaynak cümle müşteri isterine, tür kapsama kategorisine yazılır; aynı çıktıdaki SRS–SSRS bağı hangi sırayla kabul edilirse edilsin kurulur
+- Düzeltme: ikinci bir ARES çıktısı alınınca öncekinden kabul edilmiş gereksinimler "kaynak yok" görünüyor ve iptali öneriliyordu; gelen kutusu artık birikimli
+- **Reddet:** her türetme kuralında öneriler reddedilebilir ve geri alınabilir; reddedilen öneri yeniden açılmaz
+- **ARES geri bildirimi** (`ares/feedback`): her öneri için kabul / düzenlendi / ret, son metin, kalite bulguları, üst–alt gereksinim, karşılayan blok ve doğrulayan test
+- Doğrulama kuralları: açık TBD / varsayım; onaylı gereksinimde açık TBD (hata)
+- Kabul edilen gereksinimden test iskeleti oluşturulunca ölçüt, kabul ölçütüne yazılır
+
+## v1.55.0 — 2026-12-23
+
+- **Karanlık tema yeniden yazıldı:** panelleri ters çeviren süzgeç kalktı. Renkler açık temadan rolüne göre (zemin, yazı, kenarlık) türetilir; kaybolan simgeler, okunmayan "Gelişmiş" başlığı ve bozulan durum renkleri düzeldi. Grafikler de koyu; diyagram tuvali, dışa aktarımla aynı kalması için beyaz
+
+## v1.54.0 — 2026-12-23
+
+- **Güvenlik düzeltmesi:** başkasından gelen bir model dosyasındaki ad, alt sistem veya yön alanı izlenebilirlik matrisi, VCRM ve Özellikler panelinde kod olarak çalışabiliyordu (masaüstü sürümünde bu kod dosya yazabilirdi). Üç katman: kaçışlı çıktı, yükleme sırasında model temizliği, yalnız uygulamanın kendi betiğine izin veren içerik güvenlik ilkesi (CSP). **Eski sürümleri bırakıp bu sürüme geçin**
+- Düzeltme: tanınmayan simge adı taşıyan blok N² matrisini açılmaz yapıyordu; tanınmayan test profili türü VCRM ve profil ekranını bozuyordu
+- Altın çıktı testi tarayıcı sürümüne bağlı kayan nokta gürültüsünü fark saymaz
+- `tools/ceviri-ekle.py`: İngilizce sözlüğe satır ekleme
+
 ## v1.53.0 — 2026-10-17
 
 - **Sıkıştırılmış Word ve Excel:** .docx / .xlsx içindeki XML parçaları DEFLATE ile sıkıştırılır (uygulama içinde, eşzamanlı; görseller olduğu gibi saklanır). Örnek: gereksinim Excel'i 77 KB → 17 KB, VCRM 28 KB → 7 KB. LibreOffice, python-docx / openpyxl ve uygulamanın kendi okuyucusuyla doğrulandı

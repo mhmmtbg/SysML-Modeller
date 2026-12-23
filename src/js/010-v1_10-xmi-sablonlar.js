@@ -27,7 +27,7 @@ function xmiExport(){
     return `<ownedConnector xmi:type="uml:Connector" xmi:id="${xid(r.id)}" name="${X(r.name || '')}" visibility="public">${end(r.src, r.sp, 1)}${end(r.tgt, r.tp, 2)}</ownedConnector>`;
   }).join('');
   const gens = e => rels.filter(r => r.kind === 'Generalization' && r.src === e.id).map(r => `<generalization xmi:type="uml:Generalization" xmi:id="${xid(r.id)}" general="${xid(r.tgt)}"/>`).join('');
-  const behaviors = e => kids(e.id).filter(k => ['Activity','StateMachine'].includes(k.kind)).map(k => k.kind === 'Activity' ? activity(k, 'ownedBehavior') : stateMachine(k, 'ownedBehavior')).join('');
+  const behaviors = e => kids(e.id).filter(k => ['Activity','StateMachine','Interaction'].includes(k.kind)).map(k => k.kind === 'Activity' ? activity(k, 'ownedBehavior') : k.kind === 'Interaction' ? xmiInteraction(k, 'ownedBehavior', {xid, X, docC}) : stateMachine(k, 'ownedBehavior')).join('');
   const activity = (a, tag) => {
     const ns = kidsOf(a.id).filter(n => !KIND[n.kind].rel), flows = rels.filter(r => (r.kind === 'ControlFlow' || r.kind === 'ObjectFlow') && (ns.some(n => n.id === r.src || n.id === E(r.src).owner) || r.owner === a.id));
     const NT = {Action:'uml:OpaqueAction', SendSignal:'uml:SendSignalAction', AcceptEvent:'uml:AcceptEventAction', AcceptTime:'uml:AcceptEventAction', Initial:'uml:InitialNode', Final:'uml:ActivityFinalNode', FlowFinal:'uml:FlowFinalNode', Decision:'uml:DecisionNode', Merge:'uml:MergeNode', Fork:'uml:ForkNode', Join:'uml:JoinNode', Object:'uml:CentralBufferNode', ActParam:'uml:ActivityParameterNode'};
@@ -86,6 +86,7 @@ function xmiExport(){
       case 'Subject': return `<${T} xmi:type="uml:Class" xmi:id="${xid(e.id)}" name="${X(e.name)}" visibility="public">${kids(e.id).filter(c => c.kind === 'UseCase').map(c => pkgItem(c).replace(/^<packagedElement/, '<ownedUseCase').replace(/<\/packagedElement>$/, '</ownedUseCase>')).join('')}</${T}>`;
       case 'Activity': return activity(e, T);
       case 'StateMachine': return stateMachine(e, T);
+      case 'Interaction': return xmiInteraction(e, T, {xid, X, docC});
       case 'Comment': return `<ownedComment xmi:type="uml:Comment" xmi:id="${xid(e.id)}" body="${X(e.name)}"/>`;
     }
     return '';
@@ -121,7 +122,7 @@ async function xmiImportDialog(){
   if(!f) return;
   const box = $('#modalBox'); box.style.width = 'min(560px, 94vw)'; box.style.maxWidth = 'none';
   box.innerHTML = `<h2>XMI içe aktar</h2><p class="muted">${esc(baseName(f.name))}</p>
-    <label class="vchk"><input type="checkbox" id="xiD" checked> Diyagramları otomatik oluştur (BDD, IBD, aktivite, durum makinesi, use case)</label><br>
+    <label class="vchk"><input type="checkbox" id="xiD" checked> Diyagramları otomatik oluştur (BDD, IBD, aktivite, durum makinesi, sıralama, use case)</label><br>
     <label class="vchk"><input type="checkbox" id="xiR" checked> Gereksinim diyagramı oluştur</label>
     <p class="muted" style="margin-top:10px">Model, kökte "XMI: …" adlı yeni bir paketin içine aktarılır. Cameo/MagicDraw, Papyrus ve Enterprise Architect'in UML 2.x / SysML 1.x XMI dosyalarında paket, blok, arayüz bloğu, part, port, değer, akış özelliği, değer tipi, numaralandırma, sinyal, gereksinim (id/metin), test durumu, kısıt bloğu, ilişkiler (composition, generalization, association, satisfy, derive, verify, refine, trace, allocate, dependency), aktör, use case, aktivite ve durum makineleri okunur. Diyagram yerleşimleri XMI'da standart olmadığından aktarılmaz.</p>
     <p style="text-align:right;margin:10px 0 0"><span class="muted" id="xist"></span> <button class="pbtn" id="xiC">Vazgeç</button> <button class="pbtn pri" id="xiO">Aktar</button></p>`;
@@ -163,6 +164,7 @@ function xmiImport(text, label, opt){
   const add = (k, owner, xn, props) => { const e = mk(k, owner, Object.assign({name:nameOf(xn), doc:docOf(xn)}, props || {})); if(idOf(xn)) map.set(idOf(xn), e.id); n++; return e; };
   const R = id => map.get(id) || null;
   const relAdd = (k, s, t, owner, extra) => { if(!s || !t) return null; const r = mk(k, owner || nearestPkg(s), Object.assign({src:s, tgt:t, name:''}, extra || {})); nrel++; return r; };
+  const XC = {add, R, relAdd, att, idOf, xtype, ref1, refs, typeOf, nameOf, byId, map, post, skip, seq:new Map()}; /* sıralama diyagramı içe aktarıcısı (430) için bağlam */
   const classify = xn => {
     const id = idOf(xn), t = xtype(xn);
     if(t === 'Class'){
@@ -173,7 +175,7 @@ function xmiImport(text, label, opt){
     }
     if(t === 'DataType') return has(id, 'ValueType') ? 'ValueType' : 'ValueType';
     if(t === 'Activity' && (has(id, 'TestCase'))) return 'TestCase';
-    return {Package:'Package', Model:'Package', Profile:null, Enumeration:'Enumeration', Signal:'Signal', Actor:'Actor', UseCase:'UseCase', Activity:'Activity', StateMachine:'StateMachine', Interaction:null, Component:'Block', Interface:'InterfaceBlock', Comment:'Comment', InstanceSpecification:null, PrimitiveType:null, Association:null, Abstraction:null, Dependency:null, Realization:null, Usage:null, Refine:null, Trace:null, SignalEvent:null, TimeEvent:null, ChangeEvent:null, CallEvent:null, AnyReceiveEvent:null, Diagram:null}[t];
+    return {Package:'Package', Model:'Package', Profile:null, Enumeration:'Enumeration', Signal:'Signal', Actor:'Actor', UseCase:'UseCase', Activity:'Activity', StateMachine:'StateMachine', Interaction:'Interaction', Component:'Block', Interface:'InterfaceBlock', Comment:'Comment', InstanceSpecification:null, PrimitiveType:null, Association:null, Abstraction:null, Dependency:null, Realization:null, Usage:null, Refine:null, Trace:null, SignalEvent:null, TimeEvent:null, ChangeEvent:null, CallEvent:null, AnyReceiveEvent:null, Diagram:null}[t];
   };
   const walkPkg = (xn, owner) => {
     [...xn.children].forEach(c => {
@@ -198,6 +200,7 @@ function xmiImport(text, label, opt){
     if(k === 'ValueType'){ const b = docOf(xn), m = b.match(/unit\s*=\s*([^;\n]+)/i), q = b.match(/quantityKind\s*=\s*([^;\n]+)/i); const e = add('ValueType', own, xn, {base:'Real', unit:m ? m[1].trim() : '', qk:q ? q[1].trim() : '', doc:m ? '' : b}); return e; }
     if(k === 'Activity') return importActivity(xn, own);
     if(k === 'StateMachine') return importSM(xn, own);
+    if(k === 'Interaction') return xmiImportInteraction(xn, own, XC);
     const e = add(k, own, xn);
     if(['Block', 'InterfaceBlock', 'ConstraintBlock', 'Signal', 'Actor', 'UseCase'].includes(k)){
       [...xn.children].forEach(c => {
@@ -205,7 +208,7 @@ function xmiImport(text, label, opt){
         if(c.localName === 'ownedAttribute') post.push(() => importAttr(c, e));
         else if(c.localName === 'generalization'){ const g = ref1(c, 'general'); post.push(() => { if(R(g)) relAdd('Generalization', e.id, R(g)); }); }
         else if(c.localName === 'ownedConnector') post2.push(() => importConn(c, e));
-        else if(c.localName === 'ownedBehavior' || c.localName === 'classifierBehavior' && ct){ const bk = classify(c); if(bk === 'Activity') importActivity(c, e.id); else if(bk === 'StateMachine') importSM(c, e.id); }
+        else if(c.localName === 'ownedBehavior' || c.localName === 'classifierBehavior' && ct){ const bk = classify(c); if(bk === 'Activity') importActivity(c, e.id); else if(bk === 'StateMachine') importSM(c, e.id); else if(bk === 'Interaction') xmiImportInteraction(c, e.id, XC); }
         else if(c.localName === 'ownedRule' && k === 'ConstraintBlock'){ const sp = [...c.getElementsByTagName('*')].find(x => x.localName === 'body'); if(sp) e.expr = sp.textContent.trim(); }
         else if(c.localName === 'include'){ const a = ref1(c, 'addition'); post.push(() => { if(R(a)) relAdd('Include', e.id, R(a)); }); }
         else if(c.localName === 'extend'){ const a = ref1(c, 'extendedCase'); post.push(() => { if(R(a)) relAdd('Extend', e.id, R(a)); }); }
@@ -309,6 +312,7 @@ function xmiImport(text, label, opt){
   Object.values(M.els).forEach(e => { if(e._nodes) delete e._nodes; });
   let dias = opt.di === false ? 0 : xmiImportDI(doc, R, top.id, idOf);
   if(opt.diagrams && !dias) dias = xmiAutoDiagrams(top.id, opt);
+  if(opt.diagrams) dias += xmiSeqDiagrams(XC.seq);
   ST.exp.add(top.id); afterChange(); revealInTree(top.id);
   return {n, rels:nrel, dias, skipped, skipK, pkg:top.id};
 }

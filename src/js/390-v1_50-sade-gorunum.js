@@ -13,7 +13,7 @@ const MENU_DUP = { /* aynı komutun ikinci kopyası: hangi menüde kalacağı yo
 const MENU_ADV = {
   tools:/MagicGrid paket iskeleti|Yeni akıllı paket|View dokümanı|^İnceleme notları$|İnceleme notlarını içe|Etkileşimli inceleme paketi|SysML v2|ARES|[Mm]odül|kütüphanesini ekle|^MagicGrid mimari panosu|Hata günlüğü|Dosya denetim geçmişi|Başka modeli birleştir/,
   analysis:/Trade study|Duyarlılık|Monte Carlo|Varyant|Zaman diyagramı|Genel tablo|Örneklem|İlişki haritası/,
-  req:/Sütunlar ve özellikler|Kullanıcı adım|ARES|Türetme karşılaştırma|Değişiklik geçmişi|Yeni gereksinim diyagramı|Çoklu isterleri böl|^Excel'e aktar \(VCRM|^Excel'den test durumu/, /* VCRM ve test görünüm çubuklarında, ağaçta ve Özellikler panelinde de bulunur */
+  req:/Sütunlar ve özellikler|Kullanıcı adım|ARES önerilerini|Türetme karşılaştırma|Değişiklik geçmişi|Yeni gereksinim diyagramı|Çoklu isterleri böl|^Excel'e aktar \(VCRM|^Excel'den test durumu/, /* VCRM ve test görünüm çubuklarında, ağaçta ve Özellikler panelinde de bulunur */
   layout:/^$/
 };
 function menuFinal(k, r){
@@ -78,7 +78,7 @@ ACT.uimode = toggleMode;
   const css = document.createElement('style');
   css.textContent = `body.mode-temel #toolbar [data-act="painter"],body.mode-temel #toolbar [data-act="iconMenu"],body.mode-temel #toolbar [data-act="mini"]{display:none}
 details.advp{margin:10px 0 4px;border-top:1px solid #d5dbe3;padding-top:6px}details.advp>summary{cursor:pointer;font-weight:600;color:#3d5070;padding:3px 0;list-style-position:inside}details.advp[open]>summary{margin-bottom:6px}
-body.dark details.advp{border-color:#3b4b60}body.dark details.advp>summary{color:#c7d0dc}`;
+`;
   document.head.appendChild(css);
   applyMode();
 }

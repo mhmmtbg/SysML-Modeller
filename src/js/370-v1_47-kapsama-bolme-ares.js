@@ -140,10 +140,11 @@ function aresContext(opt){
   const D = coverData(), gaps = []; D.rows.forEach(b => REQ_CATS.forEach(c => { if(!D.cell.get(b.id + '|' + c.id).length && !(M.coverSkip || {})[b.id + '|' + c.id]) gaps.push({block:b.id, blockName:b.name, category:c.id, categoryName:c.tr}); }));
   const sat = relIdx().Satisfy || [], der = relIdx().DeriveReqt || [];
   return {
-    schema:ARES_IN, version:1, generated:new Date().toISOString(), tool:'SysML Modelleyici ' + APP_VER, model:{name:E(M.rootId).name, classification:typeof secLabel === 'function' ? secLabel() : ''},
+    schema:ARES_IN, version:2, generated:new Date().toISOString(), tool:'SysML Modelleyici ' + APP_VER, model:{name:E(M.rootId).name, uid:M.uid || '', classification:typeof secLabel === 'function' ? secLabel() : ''},
+    stakeholder:{text:(opt.input || {}).text || '', useModel:(opt.input || {}).useModel !== false}, options:Object.assign({}, (opt.input || {}).options || {}),
     conventions:{language:'tr', modalEnding:reqStyle() === 'mali' ? '-malıdır / -melidir' : '-ecektir / -acaktır', idPrefixes:reqCfg().prefix, verificationMethods:VERIF.map(v => v[0]), levels:['Sistem', 'Alt Sistem'], categories:REQ_CATS.map(c => ({id:c.id, name:c.tr}))},
     instructions:'Aşağıdaki modelden eksik gereksinimleri türetin. Her öneri tek bir zorunluluk fiili içermeli ve konvansiyondaki ekle bitmelidir; sayısal değerler birimiyle yazılmalı, yer tutucu kullanılmamalıdır. Çıktıyı "outputSchema" biçiminde JSON olarak verin; kaynak olarak kullandığınız model elemanlarının id değerlerini "sources" alanına yazın.',
-    outputSchema:{schema:ARES_OUT, version:1, suggestions:[{id:'(isteğe bağlı, kararlı kimlik)', level:'Sistem | Alt Sistem', subsystem:'(Alt Sistem ise blok adı)', title:'kısa başlık', text:'gereksinim metni', verification:'Test | Analiz | Muayene | Gösterim', category:'kategori id', parent:'üst gereksinim id veya kimliği (SYS-001)', satisfiedBy:'blok id veya adı', sources:['model eleman id'], rationale:'gerekçe', confidence:'0–1'}]},
+    outputSchema:{schema:ARES_OUT, version:1, suggestions:[{id:'(isteğe bağlı, kararlı kimlik)', level:'Sistem | Alt Sistem', subsystem:'(Alt Sistem ise blok adı)', title:'kısa başlık', text:'gereksinim metni', verification:'Test | Analiz | Muayene | Gösterim', category:'kategori id', parent:'üst gereksinim id veya kimliği (SYS-001)', satisfiedBy:'blok id veya adı', sources:['model eleman id'], rationale:'gerekçe', confidence:'0–1', verificationCriteria:'(isteğe bağlı) doğrulama ölçütü', sourceText:'(isteğe bağlı) dayanılan paydaş cümlesi', tbd:['(isteğe bağlı) açık değer / varsayım']}]},
     requirements:allReqs().filter(r => reqStatus(r) !== 'İptal' && byPk(r.id)).map(r => ({id:r.id, reqId:r.reqId, level:reqLevel(r), subsystem:r.subsys || '', title:r.name || '', text:r.text || '', verification:r.verif || '', status:reqStatus(r), categories:[...reqCats(r)], parents:der.filter(x => x.src === r.id).map(x => x.tgt), satisfiedBy:sat.filter(x => x.tgt === r.id).map(x => x.src)})),
     blocks:blk.map(b => ({id:b.id, name:b.name, level:lvlOfBlock(b), doc:b.doc || '', parts:kidsOf(b.id).filter(p => p.kind === 'Part').map(p => ({id:p.id, name:p.name, type:p.type || '', typeName:p.type && E(p.type) ? E(p.type).name : '', multiplicity:p.mult || '1'})), values:kidsOf(b.id).filter(v => v.kind === 'Value').map(v => ({id:v.id, name:v.name, value:v.def == null ? '' : String(v.def), unit:unitOf(v) || ''})), ports:kidsOf(b.id).filter(p => p.kind === 'Port').map(p => ({id:p.id, name:p.name, type:p.type && E(p.type) ? E(p.type).name : '', conjugated:!!p.conj}))})),
     interfaces:allConns().filter(c => byPk(c.id) || byPk(c.owner)).map(c => { const a = cEnd(c, 0), b = cEnd(c, 1); return {id:c.id, icdId:c.icdId || '', name:c.name || '', from:a ? a.label : '', to:b ? b.label : '', direction:a && b ? cFlowDir(a, b) : 0, items:cItems(c).map(x => ({name:x.name, type:x.type || '', unit:x.unit || ''})), characteristics:c.spec || '', protocol:c.proto || '', type:c.ifType || ''}; }),
@@ -154,37 +155,55 @@ function aresContext(opt){
     gaps
   };
 }
-function aresExport(){ const ctx = aresContext(); download(new Blob([JSON.stringify(ctx, null, 1)], {type:'application/json'}), fileSafe(E(M.rootId).name) + ' - ARES bağlam paketi.json'); toast('ARES bağlam paketi: ' + ctx.requirements.length + ' gereksinim, ' + ctx.blocks.length + ' blok, ' + ctx.gaps.length + ' boşluk'); }
+/* ARES türleri → kapsama kategorisi; alt sistem kodları → ad ve blok adında aranacak kökler (ham ARES çıktısı için; köprü bunları zaten eşler) */
+const ARES_CAT = {'Misyon Performansı':'perf', 'İşlevsel':'fonk', 'Arayüz':'ara', 'Güvenlik ve Emniyet':'emn', 'Çevre ve Uyumluluk':'cevre', 'Güvenilirlik ve Bakım':'guv', 'Yapısal':'fiz', 'İtki':'perf', 'Rehberlik Navigasyon Kontrol':'perf', 'Aviyonik':'fonk', 'Uçuş Sonlandırma':'emn'};
+const ARES_SUB = {PROP:['İtki', /\b(itki|motor|propuls)/], GNC:['Güdüm, Navigasyon ve Kontrol', /\b(gudum|navigasyon|seyrusefer|gnc|kontrol)/], STRUC:['Yapısal', /\b(yapi|govde|struct)/], AVI:['Aviyonik', /\b(aviyonik|avionic|gorev bilgisayar|elektronik)/], FTS:['Uçuş Sonlandırma', /\b(ucus sonlandirma|sonlandirma|fts)/]};
+/* ham ARES kaydı ({statement, source_text, …}) → öneri alanları */
+function aresRaw(r){
+  if(r.text || r.requirement || !r.statement) return r;
+  const alt = r.level === 'subsystem', S = ARES_SUB[r.subsystem], hit = alt && S ? Object.values(M.els).filter(b => b.kind === 'Block' && S[1].test(asciiTr(b.name))) : [];
+  const src = String(r.source_text || '').replace(/^[\s\-*•\d.)]+/, '').trim() || r.type || '';
+  return {id:(r.id || 'ARES') + '-' + fnv1a(r.statement), aresId:r.id || '', level:alt ? 'Alt Sistem' : 'Sistem', subsystem:alt ? (hit.length === 1 ? hit[0].name : S ? S[0] : r.subsystem || '') : '', title:src.length > 60 ? src.slice(0, 60).replace(/\s+\S*$/, '') + '…' : src, text:r.statement, verification:r.verification_method || '', verificationCriteria:r.verification_criteria || '', type:r.type || '', category:ARES_CAT[r.type] || '', parent:r.parent_id || '', satisfiedBy:hit.length === 1 ? hit[0].id : '', sources:hit.length === 1 ? [hit[0].id] : [], rationale:r.rationale || '', sourceText:r.source_text || '', tbd:r.tbd_items || [], vague:r.vague_terms || [], implicit:!!r.implicit, hazard:r.hazard_category || '', notes:r.compliance_notes || ''};
+}
 function aresParse(txt){
-  let j; try { j = JSON.parse(String(txt || '').replace(/^﻿/, '')); } catch(e){ throw new Error('JSON okunamadı: ' + e.message); }
-  const list = Array.isArray(j) ? j : j && Array.isArray(j.suggestions) ? j.suggestions : null;
-  if(!list) throw new Error('"suggestions" dizisi bulunamadı (beklenen şema: ' + ARES_OUT + ')');
+  let j; try { j = typeof txt === 'string' ? JSON.parse(txt.replace(/^﻿/, '')) : txt; } catch(e){ throw new Error('JSON okunamadı: ' + e.message); }
+  if(j && j.schema === ARES_IN) throw new Error('Bu dosya ARES\'e gidecek bağlam paketi; ARES\'in ürettiği öneri dosyasını seçin');
+  const list0 = Array.isArray(j) ? j : j && Array.isArray(j.suggestions) ? j.suggestions : j && Array.isArray(j.requirements) ? j.requirements : null;
+  if(!list0) throw new Error('"suggestions" dizisi bulunamadı (beklenen şema: ' + ARES_OUT + ')');
+  const list = list0.filter(x => x && typeof x === 'object').map(aresRaw);
   const byReqId = new Map(allReqs().map(r => [String(r.reqId), r.id])), byBlk = new Map(Object.values(M.els).filter(b => b.kind === 'Block').map(b => [b.name, b.id])), errs = [];
+  const localIds = new Map(list.filter(s => s.aresId).map(s => [String(s.aresId), String(s.id || s.aresId)])), arr = v => (Array.isArray(v) ? v : v ? [v] : []).map(String).filter(Boolean);
   const items = list.map((s, i) => {
     const text = String(s.text || s.requirement || '').trim(); if(!text){ errs.push((i + 1) + '. öneride metin yok'); return null; }
-    const lv = /alt/i.test(s.level || '') || s.subsystem ? 'Alt Sistem' : 'Sistem';
-    const par = s.parent ? (E(s.parent) ? s.parent : byReqId.get(String(s.parent)) || null) : null;
+    const lv = /alt|subsystem/i.test(s.level || '') || s.subsystem ? 'Alt Sistem' : 'Sistem', pr = s.parent ? String(s.parent) : '';
+    /* üst gereksinim: önce aynı çıktıdaki ARES kimliği (kabulde bağlanır), sonra modeldeki eleman id'si veya gereksinim kimliği */
+    const parLocal = pr && localIds.get(pr) !== String(s.id) ? localIds.get(pr) || '' : '', par = parLocal ? null : pr ? (E(pr) ? pr : byReqId.get(pr) || null) : null;
     const sb = s.satisfiedBy ? (E(s.satisfiedBy) ? s.satisfiedBy : byBlk.get(String(s.satisfiedBy)) || (lv === 'Alt Sistem' && s.subsystem ? byBlk.get(String(s.subsystem)) : null) || null) : (lv === 'Alt Sistem' && s.subsystem ? byBlk.get(String(s.subsystem)) || null : null);
-    const id = String(s.id || fnv1a(lv + '|' + (s.subsystem || '') + '|' + text));
-    return {id, level:lv, subsys:lv === 'Alt Sistem' ? String(s.subsystem || (sb && E(sb) ? E(sb).name : '')) : '', name:String(s.title || ''), text, verif:String(s.verification || ''), category:String(s.category || ''), parent:par, satisfyBy:sb, src:(Array.isArray(s.sources) ? s.sources : []).filter(x => E(x)), rationale:String(s.rationale || ''), confidence:s.confidence};
+    const id = String(s.id || fnv1a(lv + '|' + (s.subsystem || '') + '|' + text)), it = {id, level:lv, subsys:lv === 'Alt Sistem' ? String(s.subsystem || (sb && E(sb) ? E(sb).name : '')) : '', name:String(s.title || ''), text, verif:s.verification ? parseVerif(String(s.verification)) : '', category:String(s.category || ''), parent:par, satisfyBy:sb, src:arr(s.sources).filter(x => E(x)), rationale:String(s.rationale || ''), confidence:s.confidence};
+    const opt = {aresId:String(s.aresId || ''), parentLocal:parLocal, criteria:String(s.verificationCriteria || ''), sourceText:String(s.sourceText || ''), tbd:arr(s.tbd), vague:arr(s.vague), implicit:s.implicit ? 1 : 0, hazard:String(s.hazard || ''), notes:String(s.notes || '')};
+    Object.keys(opt).forEach(k => { if(Array.isArray(opt[k]) ? opt[k].length : opt[k]) it[k] = opt[k]; }); return it;
   }).filter(Boolean);
-  return {items, errs, meta:{model:j.model || '', generated:j.generated || '', engine:j.engine || j.tool || 'ARES'}};
+  return {items, errs, meta:{model:j.model || '', modelUid:j.modelUid || '', generated:j.generated || '', engine:j.engine || j.tool || 'ARES', run:j.run && typeof j.run === 'object' ? j.run : null}};
 }
+/* gelen kutusu birikimlidir: yeni çıktı öncekilerin üstüne yazmaz (yazsaydı daha önce kabul edilenler "kaynak yok" görünürdü) */
 function aresImportText(txt, name){
-  const P = aresParse(txt); M.aresInbox = {file:name || '', t:new Date().toISOString(), meta:P.meta, items:P.items}; deriveCfg().rules.ares = true; bump(); if(typeof persistSoon === 'function') persistSoon();
+  const P = aresParse(txt), B = M.aresInbox && Array.isArray(M.aresInbox.items) ? M.aresInbox : {items:[]}, have = new Set(B.items.map(x => x.id)), t = new Date().toISOString(), fresh = P.items.filter(x => !have.has(x.id));
+  P.added = fresh.length; fresh.forEach(x => { x.file = name || ''; });
+  M.aresInbox = {file:name || '', t, meta:P.meta, runs:(B.runs || []).concat([{t, file:name || '', n:P.items.length, added:fresh.length, engine:P.meta.engine, run:P.meta.run}]).slice(-50), items:B.items.concat(fresh)};
+  deriveCfg().rules.ares = true; bump(); markDirty(); persistSoon();
   return P;
 }
 async function aresImport(){
   const f = await pickAny('.json', 'JSON (*.json)|*.json|Tüm dosyalar (*.*)|*.*').catch(e => { toast('Açılamadı: ' + e.message); return null; }); if(!f) return;
   let P; try { P = aresImportText(decodeText(f.u8), f.name.split(/[\\/]/).pop()); } catch(e){ return toast(e.message); }
-  deriveRefresh(); DV.rule = 'ares'; DV.tab = 'oner'; openD('@derive'); toast(`${P.items.length} ARES önerisi alındı${P.errs.length ? ' · ' + P.errs.length + ' satır atlandı' : ''}`);
+  deriveRefresh(); DV.rule = 'ares'; DV.tab = 'oner'; openD('@derive'); toast(`${P.items.length} ARES önerisi alındı${P.added < P.items.length ? ' · ' + (P.items.length - P.added) + ' öneri zaten vardı' : ''}${P.errs.length ? ' · ' + P.errs.length + ' satır atlandı' : ''}`);
 }
 async function pickAny(accept, nativeFilter){
   if(typeof NATIVE !== 'undefined' && NATIVE){ const r = await nDialog('open', '', nativeFilter, '', true); if(r.error) throw new Error(r.error); if(!r.path) return null; const bin = atob(r.b64 || ''), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return {name:r.path, u8}; }
   return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept; inp.onchange = async () => { const f = inp.files[0]; if(!f) return res(null); res({name:f.name, u8:new Uint8Array(await f.arrayBuffer())}); }; inp.click(); });
 }
-DERIVE_RULES.push({id:'ares', tr:'ARES (yerel LLM)', doc:'ARES\'ten (veya başka bir yerel dil modelinden) içe aktarılan öneriler. Bağlam paketi Araçlar ▾ → ARES bağlam paketini dışa aktar ile üretilir; ARES çıktısı (JSON, şema "ares/suggestions") Gereksinimler ▾ → ARES önerilerini içe aktar ile alınır. Kabul ve kalite denetimi kurallı türetmeyle aynıdır.',
-  gen(){ const B = M.aresInbox; if(!B || !Array.isArray(B.items)) return []; return B.items.map(s => Object.assign({}, s, {sig:'ares:' + s.id, note:[s.rationale, s.confidence != null && s.confidence !== '' ? 'güven ' + s.confidence : '', B.file].filter(Boolean).join(' · '), extra:s.category ? {category:s.category} : null})); }
+DERIVE_RULES.push({id:'ares', tr:'ARES (yerel LLM)', doc:'ARES\'ten (veya başka bir yerel dil modelinden) içe aktarılan öneriler. Gereksinimler ▾ → ARES ile gereksinim türet penceresinden doğrudan veya paket dosyasıyla çalıştırılır; ARES çıktısı (JSON) Gereksinimler ▾ → ARES önerilerini içe aktar ile alınır. Kabul ve kalite denetimi kurallı türetmeyle aynıdır.',
+  gen(){ const B = M.aresInbox; if(!B || !Array.isArray(B.items)) return []; return B.items.map(s => Object.assign({}, s, {sig:'ares:' + s.id, ares:1, note:[s.sourceText ? 'Kaynak: ' + s.sourceText : '', s.tbd ? 'TBD: ' + s.tbd.join('; ') : '', s.implicit ? 'örtük' : '', s.rationale, s.confidence != null && s.confidence !== '' ? 'güven ' + s.confidence : '', s.file || B.file].filter(Boolean).join(' · '), extra:s.category ? {category:s.category} : null})); }
 });
 /* ---------- kural / ARES karşılaştırma raporu ---------- */
 function deriveSeen(L){ const S = M.deriveSeen = M.deriveSeen || {}, sets = {}; L.forEach(s => { if(s.state === 'kaynak yok') return; const a = S[s.rule] = S[s.rule] || [], st = sets[s.rule] = sets[s.rule] || new Set(a); if(!st.has(s.sig) && a.length < 5000){ a.push(s.sig); st.add(s.sig); } }); }
@@ -210,12 +229,12 @@ function compareXlsx(){
   download(buildXlsx([{name:'Özet', rows:sum, widths:[30, 14, 14, 16, 12, 22, 14, 22, 16], header:true}, {name:'Gereksinimler', rows:det, widths:[8, 18, 12, 12, 70, 70, 10, 50, 20], header:true, freeze:[0, 1]}]), fileSafe(E(M.rootId).name) + ' - Türetme Karşılaştırma.xlsx');
 }
 /* ---------- menüler ve sihirbaz çubuğu ---------- */
-HOOKS.menu.req.push(r => { r.push({t:'Gereksinim kapsama haritası (eksik kategoriler)', f:() => openD('@reqcover')}, {t:'Çoklu isterleri böl…', f:multiListDialog}, {t:'ARES önerilerini içe aktar (JSON)…', f:aresImport}, {t:'Türetme karşılaştırma raporu (kural / ARES, Excel)', f:compareXlsx}); });
-HOOKS.menu.tools.push(r => { r.push({t:'ARES bağlam paketini dışa aktar (JSON)…', f:aresExport}); });
+HOOKS.menu.req.push(r => { r.push({t:'Gereksinim kapsama haritası (eksik kategoriler)', f:() => openD('@reqcover')}, {t:'Çoklu isterleri böl…', f:multiListDialog}, {t:'ARES ile gereksinim türet…', f:() => aresDialog()}, {t:'ARES önerilerini içe aktar (JSON)…', f:aresImport}, {t:'Türetme karşılaştırma raporu (kural / ARES, Excel)', f:compareXlsx}); });
+HOOKS.menu.tools.push(r => { r.push({t:'ARES ile gereksinim türet (paket / doğrudan)…', f:() => aresDialog()}, {t:'ARES geri bildirimini dışa aktar (JSON)…', f:() => aresFeedbackExport()}); });
 if(typeof MENU_GROUPS !== 'undefined'){ MENU_GROUPS.tools.cls.unshift(['Değişim formatları (ReqIF, XMI, SysML v2)', /ARES/]); MENU_GROUPS.req.cls.unshift(['Gereksinimler', /kapsama haritası|Çoklu isterleri|Türetme karşılaştırma/]); }
 if(typeof WF_STEPS !== 'undefined'){ WF_STEPS[0].a.push(['Kapsama haritası', /^Gereksinim kapsama haritası/]); WF_STEPS[4].a.push(['Türetme raporu', /^Türetme karşılaştırma/]); }
-{ const V0 = VIEWS['@derive'], _b = V0.bar; V0.bar = () => _b() + (DV.tab === 'isk' ? '' : '<span class="vsep"></span><button class="vb" data-dva2="ares-in">ARES içe aktar…</button><button class="vb" data-dva2="ares-out">ARES bağlam paketi</button><button class="vb" data-dva2="cmp">Karşılaştırma raporu</button><button class="vb" data-dva2="cover">Kapsama haritası</button>');
-  $('#view').addEventListener('click', ev => { if(ST.cur !== '@derive') return; const b = ev.target.closest('[data-dva2]'); if(!b) return; const a = b.dataset.dva2; if(a === 'ares-in') aresImport(); if(a === 'ares-out') aresExport(); if(a === 'cmp') compareXlsx(); if(a === 'cover') openD('@reqcover'); }); }
-VIEWS['@derive'].note += '<br><br><b>ARES köprüsü:</b> "ARES bağlam paketi" modeli (gereksinimler, bloklar, arayüzler, fonksiyonlar, durumlar, çevre profilleri, FMEA, eksik kategoriler) ve beklenen çıktı şemasını JSON olarak verir. ARES çıktısı içe aktarılınca öneriler "ARES (yerel LLM)" kuralında görünür. <b>Karşılaştırma raporu</b> kurallı türetme ile ARES\'in kabul oranı, kalite bulguları ve düzenleme oranlarını karşılaştırır.';
-{ const css = document.createElement('style'); css.textContent = `.rcv td.rcc{text-align:center;cursor:pointer;min-width:62px}.rcv td.gap{color:#c0392b;background:#fff5f4}.rcv td.na{color:#889;background:#f3f4f6}.rcv td.rcc:hover{outline:2px solid #26364b;outline-offset:-2px}body.dark .rcv td.gap{background:#3a2422}body.dark .rcv td.na{background:#2a3038}`; document.head.appendChild(css); }
+{ const V0 = VIEWS['@derive'], _b = V0.bar; V0.bar = () => _b() + (DV.tab === 'isk' ? '' : '<span class="vsep"></span><button class="vb" data-dva2="ares-out">ARES ile türet…</button><button class="vb" data-dva2="ares-in">ARES içe aktar…</button><button class="vb" data-dva2="cmp">Karşılaştırma raporu</button><button class="vb" data-dva2="cover">Kapsama haritası</button>');
+  $('#view').addEventListener('click', ev => { if(ST.cur !== '@derive') return; const b = ev.target.closest('[data-dva2]'); if(!b) return; const a = b.dataset.dva2; if(a === 'ares-in') aresImport(); if(a === 'ares-out') aresDialog(); if(a === 'cmp') compareXlsx(); if(a === 'cover') openD('@reqcover'); }); }
+VIEWS['@derive'].note += '<br><br><b>ARES ile türet:</b> paydaş metninden (toplantı notu, şartname) yerel dil modeliyle gereksinim önerileri alır — aynı bilgisayardaki ARES servisine doğrudan bağlanır ya da paket dosyasıyla çalışır. Öneriler "ARES (yerel LLM)" kuralında görünür; uygun olmayanları <b>Reddet</b> ile eleyin. <b>Karşılaştırma raporu</b> kurallı türetme ile ARES\'in kabul oranı, kalite bulguları ve düzenleme oranlarını karşılaştırır.';
+{ const css = document.createElement('style'); css.textContent = `.rcv td.rcc{text-align:center;cursor:pointer;min-width:62px}.rcv td.gap{color:#c0392b;background:#fff5f4}.rcv td.na{color:#889;background:#f3f4f6}.rcv td.rcc:hover{outline:2px solid #26364b;outline-offset:-2px}`; document.head.appendChild(css); }
 if(typeof UI_RULES !== 'undefined') UI_RULES.unshift([/kapsama haritası/i, 'grid'], [/ares/i, 'link'], [/böl/i, 'unlink'], [/uygulanamaz/i, 'eyeoff'], [/şablon gereksinim/i, 'plus']);

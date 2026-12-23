@@ -48,7 +48,8 @@ const GOLD = path.join(__dirname, 'altin', 'cikti.json'), UPD = process.argv.inc
   /* normalleştirme: kimlikler görülme sırasına göre, tarih/saat damgaları sabit */
   const VER = out.__ver; delete out.__ver;
   const ids = new Map(), norm = s => String(s).split(VER).join('SÜRÜM').replace(/_[a-z0-9]{8,16}\b/g, m => { if (!ids.has(m)) ids.set(m, '#' + (ids.size + 1)); return ids.get(m); })
-    .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z?/g, 'ZAMAN').replace(/\b\d\d\.\d\d\.\d{4}( \d\d:\d\d(:\d\d)?)?\b/g, 'TARİH').replace(/\b(19|20)\d\d-\d\d-\d\d\b/g, 'TARİH');
+    .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z?/g, 'ZAMAN').replace(/\b\d\d\.\d\d\.\d{4}( \d\d:\d\d(:\d\d)?)?\b/g, 'TARİH').replace(/\b(19|20)\d\d-\d\d-\d\d\b/g, 'TARİH')
+    .replace(/-?\d+\.\d{6,}/g, x => String(+(+x).toFixed(5))); /* kayan nokta gürültüsü (tarayıcı sürümü) fark sayılmaz */
   const N = {}; Object.keys(out).sort().forEach(k => { N[k] = norm(out[k]); });
   if (UPD || !fs.existsSync(GOLD)) { fs.mkdirSync(path.dirname(GOLD), { recursive: true }); fs.writeFileSync(GOLD, JSON.stringify(N, null, 1)); console.log((UPD ? 'Güncellendi' : 'Oluşturuldu') + ': ' + Object.keys(N).length + ' çıktı → ' + path.relative(process.cwd(), GOLD)); await b.close(); process.exit(errs.length ? 1 : 0); }
   const G = JSON.parse(fs.readFileSync(GOLD, 'utf8')), keys = [...new Set(Object.keys(G).concat(Object.keys(N)))].sort(), diff = [];

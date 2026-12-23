@@ -101,7 +101,7 @@ function commandPalette(){
   draw(); $('#cpq').focus();
 }
 /* ---- tema ---- */
-function applyTheme(dark){ document.body.classList.toggle('dark', !!dark); const b = document.querySelector('[data-act="theme"]'); if(b){ if(typeof uiIc === 'function'){ b.innerHTML = uiIc(dark ? 'sun' : 'moon', 16); b.classList.add('ico'); } else b.textContent = dark ? '☀' : '☾'; } }
+function applyTheme(dark){ document.body.classList.toggle('dark', !!dark); const b = document.querySelector('[data-act="theme"]'); if(b){ if(typeof uiIc === 'function'){ b.innerHTML = uiIc(dark ? 'sun' : 'moon', 16); b.classList.add('ico'); } else b.textContent = dark ? '☀' : '☾'; } if(typeof darkSync === 'function') darkSync(); }
 ACT.theme = () => { const d = !document.body.classList.contains('dark'); applyTheme(d); try { localStorage.setItem('sysml-theme', d ? 'dark' : 'light'); } catch(e){} toast(d ? 'Karanlık tema (diyagram alanı açık kalır)' : 'Açık tema'); };
 ACT.palette = commandPalette;
 (function(){

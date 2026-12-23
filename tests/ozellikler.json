@@ -50,6 +50,10 @@
   {"id": "F51", "ad": "Akustik profil, zaman verisinden SRS, AECTP-400 şablonu, test prosedürü taslağı", "surum": "1.51", "unit": ["^akustik", "^SRS:", "^AECTP-400", "^test prosedürü taslağı", "^çevre cümlesi: akustik"], "reg": ["Akustik profil"]},
   {"id": "F52", "ad": "Çizim boru hattı ve sürüklemede kısmi yeniden çizim", "surum": "1.52", "reg": ["Çizim kancaları"]},
   {"id": "F53", "ad": "Sıkıştırılmış Word/Excel, kayıpsız PDF, ReqIF hiyerarşisi içe aktarma", "surum": "1.53", "reg": ["Word/Excel deflate"]},
+  {"id": "F54", "ad": "Girdi güvenliği: model temizliği, kaçış, içerik güvenlik ilkesi", "surum": "1.54", "unit": ["^model temizliği"], "reg": ["Kötü niyetli model"]},
+  {"id": "F55", "ad": "Karanlık tema (türetilmiş palet)", "surum": "1.55", "unit": ["^karanlık palet"], "reg": ["Karanlık tema:"]},
+  {"id": "F56", "ad": "ARES bütünleşmesi: paydaş metni, dosya / doğrudan çalıştırma, alan eşleme, reddetme, geri bildirim", "surum": "1.56", "unit": ["^ARES ham", "^ARES kabul", "^ARES gelen", "^ARES paketi"], "reg": ["ARES ile türet"]},
+  {"id": "F57", "ad": "XMI sıralama diyagramı ve parametrik eşbenzetim", "surum": "1.57", "unit": ["^parametrik çözücü: geçici", "^sıralama ağacı"], "reg": ["XMI sıralama"]},
   {"id": "F41", "ad": "Performans (~6000 eleman)", "surum": "1.17", "reg": ["6000 elemanlı"]},
   {"id": "F42", "ad": "Kararlılık: tüm senaryolarda JavaScript hatası yok", "surum": "tümü", "reg": ["JavaScript hatası yok"]}
 ]

@@ -83,14 +83,15 @@ const fmtNum = v => { if(v == null || !isFinite(v)) return '—'; const a = Math
 
 /* ---- parametrik çözücü: binding'lerle bağlanan değerler ve kısıt denklemleri ---- */
 function parContexts(){ return [...new Set(Object.values(M.els).filter(c => c.kind === 'ConstraintProp' && c.type && E(c.type) && E(c.owner)).map(c => c.owner))]; }
-function parSolve(blockId){
+/* over (isteğe bağlı): 'V:<bağlam>:<değer id>' → sayı; simülasyonda o anki değişken değerleri varsayılanların yerine geçer (430) */
+function parSolve(blockId, over){
   const cps = kidsOf(blockId).filter(c => c.kind === 'ConstraintProp' && c.type && E(c.type));
   const cpSet = new Set(cps.map(c => c.id));
   const par = new Map(), find = k => { while(par.get(k) !== k){ par.set(k, par.get(par.get(k))); k = par.get(k); } return k; };
   const node = k => { if(!par.has(k)) par.set(k, k); return k; };
   const uni = (a, b) => { const x = find(node(a)), y = find(node(b)); if(x !== y) par.set(x, y); };
   const keyOf = (id, ctx) => { const e = E(id); if(!e) return null; if(e.kind === 'Param') return ctx && cpSet.has(ctx) ? 'P:' + ctx + ':' + id : null; if(e.kind === 'Value' || e.kind === 'Port') return 'V:' + (ctx || '') + ':' + id; return null; };
-  const binds = Object.values(M.els).filter(r => r.kind === 'Binding');
+  const binds = relIdx().Binding || [];
   binds.forEach(r => { const a = keyOf(r.src, r.sp), b = keyOf(r.tgt, r.tp); if(a && b && (a.startsWith('P:') || b.startsWith('P:'))) uni(a, b); });
   const out = {block:blockId, eqs:[], vals:[], errors:[]};
   cps.forEach(cp => {
@@ -102,7 +103,7 @@ function parSolve(blockId){
   });
   const known = new Map(), given = new Set(), groups = new Map();
   par.forEach((_, k) => { const g = find(k); if(!groups.has(g)) groups.set(g, []); groups.get(g).push(k); });
-  groups.forEach((ks, g) => ks.forEach(k => { if(!k.startsWith('V:')) return; const v = E(k.split(':')[2]); const n = v ? numOf(v.def) : null; if(n != null){ if(known.has(g) && Math.abs(known.get(g) - n) > 1e-9 * Math.max(1, Math.abs(n))) out.errors.push(`Bağlı değerler çelişiyor: ${v.name} = ${n}, diğer = ${known.get(g)}`); known.set(g, n); given.add(g); } }));
+  groups.forEach((ks, g) => ks.forEach(k => { if(!k.startsWith('V:')) return; const v = E(k.split(':')[2]); const n = over && over.has(k) ? over.get(k) : v ? numOf(v.def) : null; if(n != null){ if(known.has(g) && Math.abs(known.get(g) - n) > 1e-9 * Math.max(1, Math.abs(n))) out.errors.push(`Bağlı değerler çelişiyor: ${v.name} = ${n}, diğer = ${known.get(g)}`); known.set(g, n); given.add(g); } }));
   let prog = true, it = 0;
   while(prog && it++ < 60){
     prog = false;
@@ -135,7 +136,7 @@ function parSolve(blockId){
 function parSolveAll(write){
   const ctxs = parContexts();
   if(!ctxs.length){ toast('Modelde kısıt özelliği (parametrik diyagram) yok'); return []; }
-  const res = ctxs.map(parSolve);
+  const res = ctxs.map(id => parSolve(id));
   if(write){
     snap();
     res.forEach(r => r.vals.forEach(x => { if(x.given) delete x.v.res; else if(x.val != null) x.v.res = +x.val.toPrecision(10); else delete x.v.res; }));

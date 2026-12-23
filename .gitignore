@@ -8,3 +8,5 @@ desktop/app.html
 *.sysml.json
 .DS_Store
 Thumbs.db
+# Test bağımlılığı
+node_modules/

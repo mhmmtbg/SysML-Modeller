@@ -97,7 +97,7 @@ function pdfMenu(){
 function printDiagram(d){
   const r = diagramSVGStr(d); if(!r) return;
   const w = window.open('', '_blank'); if(!w) return toast('Açılır pencere engellendi — PDF olarak kaydedin');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name)}</title><style>@page{size:${r.w >= r.h ? 'landscape' : 'portrait'};margin:10mm}body{margin:0;display:flex;justify-content:center}svg{max-width:100%;height:auto}</style></head><body>${r.str}<script>onload=()=>setTimeout(()=>print(),200)<\/script></body></html>`);
-  w.document.close();
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name)}</title><style>@page{size:${r.w >= r.h ? 'landscape' : 'portrait'};margin:10mm}body{margin:0;display:flex;justify-content:center}svg{max-width:100%;height:auto}</style></head><body>${r.str}</body></html>`);
+  w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch(e){ appErr('print', e); } }, 250);
 }
 

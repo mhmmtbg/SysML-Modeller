@@ -26,7 +26,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
   const errs = [];
   page.on('pageerror', e => errs.push(e.message + ' @ ' + (e.stack || '').split('\n')[1]));
-  page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/inline event handler violates/.test(m.text()) /* CSP testi bilerek dener */ && !/401 \(Unauthorized\)/.test(m.text())) errs.push('console: ' + m.text()); });
   page.on('dialog', d => d.accept());
   await page.goto('file://' + FILE);
   await page.waitForTimeout(600);
@@ -830,7 +830,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
   console.log('9l) Kapsama haritası, ister bölme, ARES köprüsü, karşılaştırma raporu');
   const ar = await run(async () => {
     const o = {}; const dl0 = download; window.__dl = []; download = (blob, name) => window.__dl.push({ blob, name });
-    o.menu = ['Gereksinim kapsama haritası', 'Çoklu isterleri böl', 'ARES önerilerini içe aktar', 'Türetme karşılaştırma'].every(t => reqMenuItems().some(x => x && x.t && x.t.startsWith(t))) && toolsMenuItems().some(x => x && x.t && /ARES bağlam paketini/.test(x.t));
+    o.menu = ['Gereksinim kapsama haritası', 'Çoklu isterleri böl', 'ARES önerilerini içe aktar', 'Türetme karşılaştırma'].every(t => reqMenuItems().some(x => x && x.t && x.t.startsWith(t))) && toolsMenuItems().some(x => x && x.t && /^ARES ile gereksinim/.test(x.t));
     openD('@reqcover'); const gap = document.querySelector('#view td.gap'); o.view = !!gap && document.querySelectorAll('#view .rcv tbody tr').length >= 4;
     const n0 = allReqs().length; gap.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 300, clientY: 300 }));
     const mi = [...document.querySelectorAll('#ctx .mi')].find(x => /Şablon gereksinim/.test(x.textContent)); mi.click();
@@ -844,7 +844,7 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
     const P = aresImportText(JSON.stringify(out), 'ares.json'); deriveRefresh(); DV.rule = 'ares'; DV.tab = 'oner'; openD('@derive');
     o.aresRows = document.querySelectorAll('#view .dvt tbody tr').length === 1 && /CRC-16/.test(document.querySelector('#view .dvt').textContent) && !!document.querySelector('#view [data-dvr="ares"]');
     document.querySelector('#view [data-dva="selnew"]').click(); document.querySelector('#view .vbar [data-dvgo]').click(); o.aresAcc = allReqs().some(x => x.derivedFrom && x.derivedFrom.rule === 'ares');
-    document.querySelector('#view [data-dva2="ares-out"]').click(); const f = window.__dl.pop(); const txt = await f.blob.text(); const j = JSON.parse(txt); o.ctx = /ARES bağlam paketi\.json$/.test(f.name) && j.schema === 'sysml-modeler/ares-context' && j.requirements.some(x => /CRC-16/.test(x.text));
+    document.querySelector('#view [data-dva2="ares-out"]').click(); document.querySelector('#arP').click(); document.querySelector('#modal').style.display = 'none'; const f = window.__dl.pop(); const txt = await f.blob.text(); const j = JSON.parse(txt); o.ctx = /ARES paketi\.json$/.test(f.name) && j.schema === 'sysml-modeler/ares-context' && j.requirements.some(x => /CRC-16/.test(x.text));
     document.querySelector('#view [data-dva2="cmp"]').click(); o.cmp = /Türetme Karşılaştırma\.xlsx$/.test(window.__dl.pop().name);
     DV.rule = 'all'; download = dl0; return o;
   }).catch(e => ({ error: e.message + ' ' + (e.stack || '').split('\n')[1] }));
@@ -1014,6 +1014,45 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
     return o;
   });
   ok('Word/Excel deflate ile sıkıştırılır ve geri okunur; PDF kayıpsız Flate; ReqIF hiyerarşisi: belge sırası, bölüm → alt paket, hiyerarşi üstü (varsayılan yok say), kendi ReqIF\'imizde bölüm yok', Object.values(v53).every(v => v === true), v53);
+
+  console.log('9u) Girdi güvenliği: kötü niyetli model, CSP, kaydedilen HTML');
+  const sec = await run(async () => {
+    const o = {}, keep = JSON.stringify(pack()); window.__pwn = 0;
+    const X = '"><img src=x onerror="window.__pwn++">';
+    const m = JSON.parse(keep); Object.values(m.els).forEach(e => { ['name', 'doc', 'text', 'subsys', 'dir', 'fill', 'unit', 'def', 'reqId'].forEach(k => { if (typeof e[k] === 'string') e[k] += X; }); });
+    openText(JSON.stringify(m), ''); const kinds = new Set();
+    Object.keys(VIEWS).forEach(v => openD(v)); Object.values(M.els).filter(e => e.kind === 'Diagram').forEach(d => openD(d.id));
+    Object.values(M.els).forEach(e => { if (kinds.has(e.kind)) return; kinds.add(e.kind); ST.sel = new Set(); ST.tsel = e.id; renderProps(); });
+    await new Promise(r => setTimeout(r, 300)); o.noExec = window.__pwn === 0 && !document.querySelector('#view img, #props img, #left img');
+    /* CSP: kaçışsız bir enjeksiyon olsa bile satır içi işleyici çalışmaz */
+    const dv = document.createElement('div'); dv.innerHTML = '<img src="data:," onerror="window.__pwn++">'; document.body.appendChild(dv); await new Promise(r => setTimeout(r, 200)); o.csp = window.__pwn === 0; dv.remove();
+    openText(keep, ''); o.restored = !Object.values(M.els).some(e => /onerror/.test(e.name || ''));
+    const cap = [], d0 = download; download = (b, n) => cap.push(b); saveHTML(); download = d0; window.__savedHtml = await cap[0].text(); o.saved = /Content-Security-Policy/.test(window.__savedHtml);
+    return o;
+  });
+  { const fs = require('fs'), os = require('os'), pth = require('path'), f = pth.join(os.tmpdir(), 'sysml-kayit-' + process.pid + '.html'); fs.writeFileSync(f, await run(() => window.__savedHtml)); const p2 = await page.context().browser().newPage(); await p2.goto('file://' + f); await p2.waitForTimeout(500); sec.savedRuns = await p2.evaluate(() => typeof M === 'object' && Object.keys(M.els).length > 20); await p2.close(); fs.unlinkSync(f); }
+  ok('Kötü niyetli model dosyası kod çalıştıramaz (kaçış + temizlik + CSP); HTML olarak kaydedilen dosya aynı ilkeyle açılıp çalışır', Object.values(sec).every(v => v === true), sec);
+
+  console.log('9v) Karanlık tema, ARES penceresi ve doğrudan bağlantı, XMI sıralama, parametrik eşbenzetim');
+  const dk = await run(async () => { const o = {}, wait = () => new Promise(r => setTimeout(r, 60)); loadModel(demo()); afterLoad(); renderAll(); const was = document.body.classList.contains('dark'); if (was) ACT.theme();
+    const lightBg = getComputedStyle(document.querySelector('#left')).backgroundColor; ACT.theme(); await wait(); const Y = c => { const m = c.match(/[\d.]+/g).map(Number), f = x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
+    let low = 0, n = 0; for (const v of ['@reqtable', '@coverage', '@fmea', '@derive', '@profiles']) { openD(v); await wait(); document.querySelectorAll('#view *, #left *').forEach(e => { if (e.closest('svg, .ic, .stc, .rpn, .ti') || !e.offsetParent || ![...e.childNodes].some(t => t.nodeType === 3 && t.textContent.trim())) return; let q = e, bg = [255, 255, 255]; while (q) { const c = getComputedStyle(q).backgroundColor, m = c.match(/[\d.]+/g).map(Number); if (m.length < 4 || m[3] > .5) { bg = c; break; } q = q.parentElement; } const a = Y(getComputedStyle(e).color), b = Y(String(bg)); n++; if ((Math.max(a, b) + .05) / (Math.min(a, b) + .05) < 3) low++; }); }
+    o.contrast = n > 300 && low === 0; o.noFilter = getComputedStyle(document.querySelector('#left')).filter === 'none'; o.canvas = getComputedStyle(document.querySelector('#canvasWrap')).backgroundColor === 'rgb(255, 255, 255)'; ACT.theme(); await wait(); o.back = getComputedStyle(document.querySelector('#left')).backgroundColor === lightBg && DK_ORIG.size === 0; if (was) ACT.theme(); return o; });
+  ok('Karanlık tema: ters çevirme süzgeci yok, metin karşıtlığı ≥ 3, tuval beyaz, açık temaya dönüş temiz', Object.values(dk).every(v => v === true), dk);
+  { const http = require('http'); let polls = 0, seen = null, cancelled = false; const srv = http.createServer((q, a) => { const H = { 'Access-Control-Allow-Origin': q.headers.origin || '*', 'Access-Control-Allow-Headers': 'Content-Type, X-Ares-Kod', 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS', 'Content-Type': 'application/json' }, w = (c, o) => { a.writeHead(c, H); a.end(JSON.stringify(o)); }; if (q.method === 'OPTIONS') return w(200, {}); if (q.headers['x-ares-kod'] !== '246810') return w(401, { error: 'Eşleştirme kodu yanlış ya da eksik' }); if (q.url === '/durum') return w(200, { models: ['sahte:1b'], defaultModel: 'sahte:1b' });
+      if (q.method === 'POST') { let b = ''; q.on('data', d => b += d); q.on('end', () => { seen = JSON.parse(b); w(202, { id: '0123456789abcdef', state: 'sırada', step: 0, steps: 0, log: [], seconds: 0 }); }); return; } if (/sonuc$/.test(q.url)) return w(200, { schema: 'ares/suggestions', version: 2, run: { model: 'sahte:1b' }, suggestions: [{ id: 'q1', aresId: 'SRS-1', level: 'Sistem', text: 'Sistem en az 300 km menzile ulaşacaktır.', tbd: [], sourceText: 'Menzil 300 km' }] }); w(200, { state: ++polls > 1 ? 'bitti' : 'çalışıyor', step: polls, steps: 3, log: ['SRS 1/3'], seconds: 1 }); });
+    await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = 'http://127.0.0.1:' + srv.address().port;
+    const ar = await run(async url => { const o = {}, wait = async f => { for (let i = 0; i < 120; i++) { if (f()) return true; await new Promise(r => setTimeout(r, 50)); } return false; }; loadModel(demo()); afterLoad(); aresNet.set({ url, kod: 'yanlış' }); aresDialog(); const $q = s => document.querySelector(s);
+      await wait(() => /yanlış/.test($q('#arL').textContent) || $q('#arL').textContent === ''); $q('#arD').click(); o.badCode = await wait(() => /Eşleştirme kodu yanlış/.test($q('#arL').textContent)); $q('#arU').value = 'http://10.0.0.5:80'; $q('#arU').dispatchEvent(new Event('change', { bubbles: true })); o.localOnly = $q('#arU').value === url;
+      $q('#arK').value = '246810'; $q('#arK').dispatchEvent(new Event('change', { bubbles: true })); $q('#arD').click(); o.conn = await wait(() => /Bağlandı/.test($q('#arL').textContent)); $q('#arT').value = '- Menzil 300 km'; $q('#arT').dispatchEvent(new Event('input', { bubbles: true })); await aresRun(); if (ARES_JOB) ARES_JOB.every = 40; o.status = !!$q('#arStat'); $q('#modal').style.display = 'none';
+      o.done = await wait(() => ST.cur === '@derive' && !ARES_JOB); o.sug = deriveList().some(s => s.rule === 'ares' && /300 km/.test(s.text)); o.noStat = !$q('#arStat'); localStorage.removeItem('sysml-ares'); return o; }, url);
+    srv.close(); ar.packet = !!seen && seen.schema === 'sysml-modeler/ares-context' && seen.stakeholder.text === '- Menzil 300 km' && seen.options.model === 'sahte:1b' && seen.blocks.length > 3;
+    ok('ARES ile türet: kod denetimi, yalnız yerel adres, iş kuyruğu ve ilerleme (pencere kapalıyken durum çubuğu), sonuç sihirbaza düşer', Object.values(ar).every(v => v === true), ar); }
+  const xi = await run(() => { loadModel(demo()); afterLoad(); const o = {}, d0 = download; download = () => {}; const xml = xmiExport(); download = d0; const it = Object.values(M.els).find(e => e.kind === 'Interaction'), S = t => t.map(x => x.m ? x.m.kind + x.m.name : [x.fr.f.op, x.fr.ops.map(p => [p.g, S(p.items)])]), A = JSON.stringify(S(seqTree(it).items));
+    const chk = (x, n) => { const r = xmiImport(x, n, { diagrams: true, req: false }), i2 = Object.values(M.els).find(e => e.kind === 'Interaction' && isAnc(r.pkg, e.id)); return JSON.stringify(S(seqTree(i2).items)) === A && Object.values(M.els).some(e => e.kind === 'Diagram' && e.dtype === 'sd' && e.owner === i2.id) && kidsOf(i2.id).filter(k => k.kind === 'Lifeline' && E(k.type)).length === kidsOf(it.id).filter(k => k.kind === 'Lifeline' && E(k.type)).length; };
+    o.di = chk(xml, 'a'); o.noDi = chk(xml.replace(/<umldi:UMLDiagram[\s\S]*?<\/umldi:UMLDiagram>/g, ''), 'b'); o.valid = !new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror');
+    loadModel(demo()); afterLoad(); const d = Object.values(M.els).find(e => e.kind === 'Diagram' && e.dtype === 'stm'); openD(d.id); simStart(); const q = 'güçBirimi.güç'; o.off = SIM.par === false && SIM.vars.get(q) !== 98; document.querySelector('[data-simpar]').click(); o.on = SIM.vars.get(q) === 98; SIM.vars.set('güçBirimi.akım', 2); simSample(); o.live = SIM.vars.get(q) === 56; const n = SIM.parP.n; simSample(); o.cached = SIM.parP.n === n; simStop && simStop(); return o; });
+  ok('XMI sıralama diyagramı: mesaj sırası, fragment ağacı ve yaşam çizgisi tipleri gidiş-dönüşte korunur (yerleşimli ve yerleşimsiz); parametrik eşbenzetim varsayılan kapalı, girdiyle değişir', Object.values(xi).every(v => v === true), xi);
 
   console.log('8i) İngilizce arayüz (TR | EN)');
   await run(() => { setLang('en'); openD('@reqtable'); });

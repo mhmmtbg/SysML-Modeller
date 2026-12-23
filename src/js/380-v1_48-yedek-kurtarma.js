@@ -102,5 +102,5 @@ function recoverNote(msg, diskPath){
 }
 {
   /* durum çubuğu alt öğeleri metinle güncellenir; #recNote kendiliğinden korunur */
-  const css = document.createElement('style'); css.textContent = '.recnote{background:#fff4d6;border:1px solid #e1b12c;border-radius:4px;padding:1px 8px;margin-right:10px;white-space:nowrap}body.dark .recnote{background:#3a3220;border-color:#8a6d1c}'; document.head.appendChild(css);
+  const css = document.createElement('style'); css.textContent = '.recnote{background:#fff4d6;border:1px solid #e1b12c;border-radius:4px;padding:1px 8px;margin-right:10px;white-space:nowrap}'; document.head.appendChild(css);
 }

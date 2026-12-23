@@ -5,7 +5,7 @@ function xmiDI(xid, X){
   const ds = Object.values(M.els).filter(e => e.kind === 'Diagram' && !isView(e.id)).sort(sortEls);
   return ds.map(d => {
     try { diagramSVG(d, true); } catch(e){ appErr('220:7', e); }
-    const sh = d.shapes.filter(s => E(s.el)).map(s => `<ownedElement xmi:type="umldi:UMLShape" xmi:id="${xid(d.id)}_${xid(s.id)}" modelElement="${xid(s.el)}"${s.parent ? ` smParent="${xid(d.id)}_${xid(s.parent)}"` : ''}><bounds xmi:type="dc:Bounds" x="${Math.round(s.x)}" y="${Math.round(s.y)}" width="${Math.round(s.w)}" height="${Math.round(s.h)}"/></ownedElement>`).join('');
+    const sh = d.shapes.filter(s => E(s.el)).map(s => `<ownedElement xmi:type="umldi:UMLShape" xmi:id="${xid(d.id)}_${xid(s.id)}" modelElement="${xid(s.el)}"${s.parent ? ` smParent="${xid(d.id)}_${xid(s.parent)}"` : ''}${s.seps && s.seps.length ? ` smSeps="${s.seps.map(Math.round).join(' ')}"` : ''}><bounds xmi:type="dc:Bounds" x="${Math.round(s.x)}" y="${Math.round(s.y)}" width="${Math.round(s.w)}" height="${Math.round(s.h)}"/></ownedElement>`).join('');
     const ids = new Set(d.shapes.map(s => s.id));
     const ed = d.edges.filter(e => ids.has(e.s) && ids.has(e.t)).map(e => `<ownedElement xmi:type="umldi:UMLEdge" xmi:id="${xid(d.id)}_${xid(e.id)}"${e.el && E(e.el) ? ` modelElement="${xid(e.el)}"` : ''} smKind="${X(edgeKind(e))}" source="${xid(d.id)}_${xid(e.s)}" target="${xid(d.id)}_${xid(e.t)}"${e.y != null ? ` smY="${Math.round(e.y)}"` : ''}>${(e._pts || []).map(p => `<waypoint xmi:type="dc:Point" x="${Math.round(p.x)}" y="${Math.round(p.y)}"/>`).join('')}</ownedElement>`).join('');
     return `<umldi:UMLDiagram xmi:id="${xid(d.id)}" name="${X(d.name || '')}" modelElement="${xid(d.owner)}" smDtype="${X(d.dtype)}">${sh}${ed}</umldi:UMLDiagram>`;
@@ -23,7 +23,7 @@ function xmiImportDI(doc, R, topId, idOf){
       const el = R(sx.getAttribute('modelElement')); if(!el || !E(el)) return;
       const b = [...sx.children].find(c => c.localName === 'bounds'); if(!b) return;
       const s = {id:uid(), el, x:+b.getAttribute('x') || 0, y:+b.getAttribute('y') || 0, w:+b.getAttribute('width') || 120, h:+b.getAttribute('height') || 60};
-      smap.set(idOf(sx), s); s._p = sx.getAttribute('smParent'); d.shapes.push(s);
+      smap.set(idOf(sx), s); s._p = sx.getAttribute('smParent'); { const sp = (sx.getAttribute('smSeps') || '').split(/\s+/).map(Number).filter(v => v > 0); if(sp.length) s.seps = sp; } d.shapes.push(s);
     });
     d.shapes.forEach(s => { if(s._p && smap.has(s._p)) s.parent = smap.get(s._p).id; delete s._p; });
     kids.filter(x => /UMLEdge|Edge/.test(x.getAttribute('xmi:type') || x.localName)).forEach(ex => {

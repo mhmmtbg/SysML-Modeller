@@ -39,13 +39,14 @@ Kapalı ağdaki, yönetici yetkisi olmayan bilgisayarlarda çalışmak üzere ta
 - **Arayüz modelleme:** hızlı arayüz sihirbazı (arayüz bloğu, akış özellikleri, eşlenik portlar, connector), IBD'de iç içe derin part'lar
 - **Doğrulayıcı simülasyon:** canlı kısıt denetimi, kayıtlı senaryoların birebir tekrarı, zaman diyagramı (durum + dalga biçimi)
 - **View & Viewpoint:** «conform» / «expose» ile paydaşa özel View dokümanı (HTML)
-- **Güvenilirlik:** hata günlüğü, kayıtta sağlama toplamı ve açılışta dosya denetimi, onarım geçmişi; 149 birim + 54 uçtan uca test, altın çıktı karşılaştırması ve gerçek ölçek stres testi (`node tests/hepsi.js`), özellik ↔ test izlenebilirlik tablosu
-- **Bilgi güvenliği:** gizlilik derecesi tüm çıktılarda, paket kapsamlı ve temizlenmiş dışa aktarma, doküman kontrol bilgileri
+- **Güvenilirlik:** hata günlüğü, kayıtta sağlama toplamı ve açılışta dosya denetimi, onarım geçmişi; 166 birim + 61 uçtan uca test, altın çıktı karşılaştırması ve gerçek ölçek stres testi (`node tests/hepsi.js`), özellik ↔ test izlenebilirlik tablosu
+- **Bilgi güvenliği:** başkasından gelen model dosyası kod çalıştıramaz (metin kaçışı, yükleme temizliği, içerik güvenlik ilkesi); internete hiçbir bağlantı kurulmaz; gizlilik derecesi tüm çıktılarda, paket kapsamlı ve temizlenmiş dışa aktarma, doküman kontrol bilgileri
 - **Değişiklik ve tutarlılık:** şüpheli bağlantılar, SI birim/boyut analizi, arayüz tutarlılık kuralları
-- **Gelişmiş analiz:** bağlı denklem takımları (Newton), parametrik eşitsizlikler, der() ile sürekli zaman simülasyonu (RK4)
+- **Gelişmiş analiz:** bağlı denklem takımları (Newton), parametrik eşitsizlikler, der() ile sürekli zaman simülasyonu (RK4), simülasyon sırasında parametrik eşbenzetim
 - **Test kanıtı:** ölçülen PSD/SRS/sinüs/termal veriyi tolerans bandına göre değerlendirme, VCRM'e sonuç, doğrulama kapanış raporu
 - **Ürün ailesi ve SysML v2:** varyant/konfigürasyon yönetimi (koşullu elemanlar, konfigürasyona göre bütçe ve diyagram), SysML v2 metin dışa aktarma
-- **Gereksinim türetme:** modelden arayüz, bütçe dağıtımı, çevresel profil, fonksiyon, mod/geçiş, performans ve FMEA gereksinimleri (Türkçe fiil çekimiyle); doğrulama iskeleti, kapsama haritası, ister bölme, ARES (yerel LLM) köprüsü; öneri, inceleme, kabul ve izlenebilirlik
+- **Gereksinim türetme:** modelden arayüz, bütçe dağıtımı, çevresel profil, fonksiyon, mod/geçiş, performans ve FMEA gereksinimleri (Türkçe fiil çekimiyle); doğrulama iskeleti, kapsama haritası, ister bölme; öneri, inceleme, kabul / ret ve izlenebilirlik
+- **ARES ile paydaş metninden türetme:** toplantı notu veya şartname metni → yerel dil modeli → incelenen öneriler; aynı bilgisayardaki ARES servisine doğrudan veya paket dosyasıyla; doğrulama ölçütü, TBD, müşteri isteri ve SRS–SSRS bağı korunur; mühendis kararları geri bildirim dosyası olur
 - **Veri güvenliği:** otomatik dönen yedekler, fark özetli geri yükleme, kaydedilmemiş oturum kurtarma
 - **Kullanılabilirlik:** Temel / Uzman görünüm, MBSE iş akışı merkezi, görev odaklı menüler, tanıtım turu, tam klavye erişimi ve yüksek kontrast
 - **Hızlı modelleme:** şekilden şekle sürükleyerek ilişki, akıllı manipülatörler, hizalama kılavuzları; tüm seçeneklerde simgeler
@@ -55,7 +56,7 @@ Kapalı ağdaki, yönetici yetkisi olmayan bilgisayarlarda çalışmak üzere ta
 - **Güvenilirlik ve risk:** FMEA / FMECA tablosu (Ş×O×T = RPN, önlem sonrası RPN, MIL-STD-1629A kritiklik Cm ve Cr), arıza modundan önleyici gereksinime ve teste izlenebilirlik, risk kaydı ve önlem öncesi/sonrası 5×5 risk matrisi
 - **Analiz ve simülasyon:** parametrik denklem çözücü, kütle/güç/maliyet **bütçe toplama** ve marj, aktivite ve durum makinesi **simülasyonu**, tahsis matrisi, genel düzenlenebilir tablolar, ilişki haritası
 - **Araçlar:** **Word (.docx) ve yazdırılabilir HTML rapor**, model doğrulama kuralları, başka modelle birleştirme, **ReqIF** içe/dışa aktarma (DOORS, Polarion…)
-- **Cameo / MagicDraw ile alışveriş:** **XMI** içe/dışa aktarma (UML 2.5 / SysML 1.6), içe aktarılan model için otomatik diyagramlar
+- **Cameo / MagicDraw ile alışveriş:** **XMI** içe/dışa aktarma (UML 2.5 / SysML 1.6; sıralama diyagramları dahil), içe aktarılan model için otomatik diyagramlar
 - **Şablonlar:** MIL-STD-810H ve SMC-S-016 kalifikasyon gereksinimleri ve test durumları, proje iskeleti
 - **Model ağacı:** Diyagramda yapılan her değişiklik ağaca anında yansır. Bir eleman birden çok diyagramda gösterilebilir.
 - **Diyagrama özel palet:** Açık diyagramın türüne göre elemanlar ve ilişkiler; sürükle-bırak veya tıkla-yerleştir

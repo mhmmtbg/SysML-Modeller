@@ -62,6 +62,7 @@ function mkTestFor(r, spec, cache){
   const key = spec && spec.key; if(key && cache.has(key)){ const t = cache.get(key); addRel('Verify', t.id, r.id); return t; }
   const meth = (spec && spec.tMethod) || String(r.verif || '').split(/[,;]/)[0].trim() || verifSuggest(r.text);
   const t = newTest(Object.assign({name:uniqName((spec && spec.name) || ((r.reqId ? r.reqId + ' ' : '') + (r.name || 'doğrulama') + ' ' + ({Test:'testi', Analiz:'analizi', Muayene:'muayenesi', 'Gösterim':'gösterimi'}[meth] || 'doğrulaması')), testPkg()), tMethod:meth, tLevel:reqLevel(r) === 'Sistem' ? 'Sistem' : 'Alt Sistem', testItem:reqLevel(r) === 'Alt Sistem' ? r.subsys || '' : ''}, spec ? (({key, name, ...rest}) => rest)(spec) : {}));
+  if(!String(t.accept || '').trim() && r.attrs && r.attrs.olcut) t.accept = r.attrs.olcut; /* ARES doğrulama ölçütü */
   t.derivedFrom = {rule:'iskelet', sig:'tc:' + (key || r.id), t:new Date().toISOString().slice(0, 10), src:[r.id]};
   addRel('Verify', t.id, r.id); if(key) cache.set(key, t); return t;
 }

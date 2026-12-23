@@ -111,9 +111,10 @@ STATUS_HOOKS.push(() => tourPromptShow());
 /* Yardım penceresine tur ve kısayol düğmeleri */
 {
   const _sh = showHelp;
-  showHelp = function(){ _sh.apply(this, arguments); const p = [...$('#modalBox').querySelectorAll('p')].pop(); if(p && !$('#hlpTour')){ p.insertAdjacentHTML('afterbegin', '<button class="pbtn" id="hlpTour" onclick="tourStart(0)">Tanıtım turu</button> <button class="pbtn" id="hlpKeys" onclick="shortcutsDialog()">Klavye kısayolları</button> <button class="pbtn" id="hlpWf" onclick="workflowHub()">İş akışı</button> '); } };
+  showHelp = function(){ _sh.apply(this, arguments); const p = [...$('#modalBox').querySelectorAll('p')].pop(); if(p && !$('#hlpTour')){ p.insertAdjacentHTML('afterbegin', '<button class="pbtn" id="hlpTour">Tanıtım turu</button> <button class="pbtn" id="hlpKeys">Klavye kısayolları</button> <button class="pbtn" id="hlpWf" onclick="workflowHub()">İş akışı</button> '); } };
   ACT.help = showHelp;
 }
+$('#modal').addEventListener('click', ev => { if(ev.target.closest('#hlpTour')) tourStart(0); else if(ev.target.closest('#hlpKeys')) shortcutsDialog(); });
 /* ---------- klavye kısayolları ---------- */
 const SHORTCUTS = [
   ['Genel', [['Ctrl+K', 'Komut paleti'], ['Ctrl+S / Ctrl+Shift+S', 'Kaydet / farklı kaydet'], ['Ctrl+O', 'Dosya aç'], ['Ctrl+Z / Ctrl+Y', 'Geri al / yinele'], ['Ctrl+F', 'Modelde ara'], ['Alt+← / Alt+→', 'Önceki / sonraki diyagram'], ['?', 'Bu liste'], ['Esc', 'Pencereyi, menüyü veya aracı kapat']]],
@@ -123,7 +124,7 @@ const SHORTCUTS = [
 ];
 function shortcutsDialog(){
   const box = $('#modalBox'); box.style.width = 'min(720px, 96vw)'; box.style.maxWidth = 'none'; box.onclick = null;
-  box.innerHTML = `<h2>Klavye kısayolları</h2>${SHORTCUTS.map(([g, l]) => `<h3>${esc(g)}</h3><table class="rt fmt kbdt"><tbody>${l.map(([k, d]) => `<tr><td style="width:40%"><kbd class="noi18n">${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`).join('')}<p style="text-align:right;margin:12px 0 0"><button class="pbtn pri" onclick="document.getElementById('modal').style.display='none'">Kapat</button></p>`;
+  box.innerHTML = `<h2>Klavye kısayolları</h2>${SHORTCUTS.map(([g, l]) => `<h3>${esc(g)}</h3><table class="rt fmt kbdt"><tbody>${l.map(([k, d]) => `<tr><td style="width:40%"><kbd class="noi18n">${esc(k)}</kbd></td><td>${esc(d)}</td></tr>`).join('')}</tbody></table>`).join('')}<p style="text-align:right;margin:12px 0 0"><button class="pbtn pri" data-mclose="1">Kapat</button></p>`;
   $('#modal').style.display = 'flex';
 }
 document.addEventListener('keydown', ev => {
@@ -200,7 +201,7 @@ function a11yLabel(root){
 #tourOv .tourCard{position:fixed;background:#fff;border:2px solid #26364b;border-radius:6px;padding:12px 14px;pointer-events:auto;font-size:13px;line-height:1.45;color:#1d2733}
 #tourOv h3{margin:2px 0 6px;font-size:15px}.tourN{font-size:11px;color:#667}.tourB{display:flex;align-items:center;gap:4px;margin-top:12px}
 .kbdt{width:100%}kbd{display:inline-block;border:1px solid #9aa7b8;border-bottom-width:2px;border-radius:4px;padding:0 5px;font:12px Consolas,monospace;background:#f6f8fa}
-body.dark .wfcard{background:#1f2a38;border-color:#3b4b60}body.dark .wfd,body.dark .wfk{color:#c7d0dc}body.dark #tourOv .tourCard{background:#1f2a38;color:#e8edf3;border-color:#8aa0bb}body.dark kbd{background:#1f2a38;color:#e8edf3}
+
 body.hc{--hc:#000}
 body.hc #toolbar{background:#000}body.hc #toolbar button{background:#000;color:#fff;border:1px solid #fff}body.hc #toolbar button:hover{background:#333}
 body.hc #left,body.hc #palette,body.hc #tabs,body.hc #view,body.hc #status,body.hc #ctx,body.hc #modalBox,body.hc #props{background:#fff;color:#000}

@@ -46,6 +46,12 @@ DERIVE_RULES.push({id:'kural', tr:'Ad', doc:'Açıklama', opts:[['anahtar', 'Se�
 
 **Çizim boru hattı** (`DRAW`, 001-hooks): `diagramSVG0`, `drawShape` ve `drawEdge` artık boru hattı fonksiyonlarıdır; çekirdek çizim `diagramSVG0Core`, `drawShapeCore`, `drawEdgeCore` içindedir. Katman / varyant gizleme `DRAW.diagram` süzgeçleriyle (gizlenen şeklin kenarları kendiliğinden çizilmez), bölme elemanı gizleme `DRAW.shapeCtx` ile, varyant soluklaştırma `DRAW.shape`, atlama çizgileri ve şüpheli bağlantı işareti `DRAW.edge` ile yapılır. Bu fonksiyonları yeniden atamayın; kanca ekleyin.
 
+**Güvenlik kuralları** (v1.54): modelden gelen her metin HTML'e `esc()` ile yazılır (seçenek etiketleri ve `title` dahil). Satır içi `onclick=` kullanmayın — CSP engeller; `data-*` + olay dinleyici kullanın (`data-mclose` pencereyi kapatır). `eval` / `new Function` yasaktır. HTML özniteliğine doğrudan giren yeni yapısal alan eklerseniz `002-…-girdi-guvenligi.js` içindeki listelere de ekleyin. CSP özeti `tools/build.py` tarafından betikten hesaplanır.
+
+**Karanlık tema** (410): ayrı karanlık kural yazmayın. Stil sayfalarındaki renkler `DK` ile rolüne göre çevrilir; çalışma anında üretilen satır içi renk ve SVG öznitelikleri gözlemciden geçer.
+
+**ARES** (370, 420): veri biçimi `docs/ARES-KOPRU.md`; karşı taraf ARES deposunda `integrations/sysml`.
+
 **Sürüklemede kısmi çizim** (`dragFast`, 000-core): 25 ve daha fazla şekilli diyagramda (sequence hariç) taşıma / boyutlandırma sırasında yalnız konumu değişen şekillerin `<g data-sk>` grupları, onlara bağlı kenarlar (`[data-eid]`, kaba rota araması `rctx.quick`, önbelleğe yazılmaz) ve seçim katmanı (`#selL`) yenilenir; çerçeve, mini harita, atlama çizgileri ve diğer rotalar bırakınca tam çizimde güncellenir. Varsayım: bir şeklin çıktısı yalnız kendi konum / boyutuna ve modele bağlıdır — başka şekillerin konumuna bağlı çizim (ör. sequence yaşam çizgisi uzunluğu) eklenirse o diyagram türü `dragFast` dışında tutulmalıdır.
 
 Her kanca kendi `try/catch`'i içinde çalışır; hata `appErr()` ile günlüğe yazılır, diğer kancalar çalışmaya devam eder.

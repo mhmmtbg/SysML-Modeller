@@ -1206,6 +1206,38 @@ Araç çubuğunun sağındaki **Temel / Uzman** düğmesi (veya Araçlar ▾ →
 
 Dolu alanlar korunur. Ardından Word test prosedürü penceresi açılır (doküman şablonu, kapak ve revizyon tablosu ayarları geçerlidir). Taslak profilde seviye "[TBD] seviye" olarak yazılır.
 
+## 5aq. ARES ile paydaş metninden gereksinim türetme
+
+**Gereksinimler ▾ → ARES ile gereksinim türet…** Toplantı notunu, e-postayı veya şartname bölümünü yazın, **Dosyadan al…** ile Word / metin dosyasından alın ya da **Müşteri isterlerini ekle** ile modeldeki isterleri kullanın. Metin modelle birlikte saklanır.
+
+| Seçenek | Etkisi |
+|---|---|
+| Modeli bağlam olarak ver | Blok, arayüz, çevre ve işlev adları ARES'e terim bilgisi olarak gider. Gereksinimin kaynağı yine paydaş metnidir; bağlamda geçen sayılar "dayanaklı" sayılır. |
+| Füze / roket alt sistemlerine de türet | ARES'in sabit alt sistemleri: itki, GNC, yapısal, aviyonik, uçuş sonlandırma. Başka bir sistemde kapatın. |
+| Uzman iyileştirmeleri | ARES'in deneysel D6 seçenekleri |
+
+**Doğrudan** (ARES aynı bilgisayardaysa): ARES klasöründe `python -m integrations.sysml --servis` çalıştırın veya `ARES_Servis.bat` dosyasına çift tıklayın. Penceredeki eşleştirme kodunu girin, **Bağlantıyı dene**, modeli seçin, **Türet**. Koşu dakikalar sürebilir; pencereyi kapatabilirsiniz, ilerleme durum çubuğunda görünür. Uygulama yalnız bu bilgisayardaki adreslere bağlanabilir.
+
+**Dosya ile** (kapalı ağdaki bilgisayar): **Paketi kaydet**, dosyayı ARES'in bulunduğu bilgisayara taşıyın, `python -m integrations.sysml "paket.json"` çalıştırın, oluşan "… - ARES önerileri.json" dosyasını **Öneri dosyasını al…** ile geri alın. Paket modelin yapısını ve gereksinimlerini içerir; taşımadan önce gizlilik kurallarınıza uyun.
+
+**İnceleme:** öneriler türetme sihirbazında "ARES (yerel LLM)" kuralında görünür. Uygun olanları işaretleyip uygulayın, olmayanları **Reddet** ile eleyin. Kabul edilen gereksinimde:
+- kaynak cümle **Müşteri isteri** alanına, ölçüt ve açık değerler **Doğrulama ölçütü** ve **TBD / varsayım** özel özelliklerine yazılır (tablo, Excel, Word ve ReqIF'te görünür)
+- ARES'in SSRS → SRS bağı Derive ilişkisi olur; önce hangisini kabul ettiğiniz fark etmez
+- TBD alanı doluyken model doğrulama uyarır; gereksinim onaylıysa hata verir. Değer kesinleşince alanı boşaltın.
+
+**Araçlar ▾ → ARES geri bildirimini dışa aktar:** her önerinin kararını (kabul, düzenlendi, ret, bekliyor), son metnini ve izlenebilirlik zincirini JSON olarak verir.
+
+## 5ar. Simülasyonda parametrik bağ
+
+Durum makinesi veya aktivite simülasyonunda, bağlam bloğunun ya da part'larının kısıt özelliği (parametrik diyagramı) varsa çubukta **Parametrik bağ** kutusu görünür. Açıkken her adımda denklemler o anki değerlerle çözülür: ör. bir durum eylemi `güçBirimi.akım = 2` yaptığında `güçBirimi.güç` hemen güncellenir ve geçiş koşullarında, kısıt denetiminde, grafikte kullanılır.
+- **Girdi:** varsayılan değeri olan değişken. **Çıktı:** varsayılanı boş olan ve denklemden bulunan değişken.
+- Bir eylem çıktı değişkenine değer atarsa günlükte uyarı çıkar ve değer yeniden hesaplanır.
+- Seçim diyagramla birlikte saklanır; varsayılan kapalıdır.
+
+## 5as. Model dosyası güvenliği
+
+Başkasından gelen `.sysml`, `.sysmod` veya HTML modeli açılırken yapısal alanlar denetlenir, geçersiz değerler düzeltilir ve metinler yalnız metin olarak gösterilir. Uygulama kendi betiği dışında hiçbir kodu çalıştırmaz ve internete bağlanmaz; tek izinli ağ adresi bu bilgisayardaki ARES servisidir.
+
 ## 6. Otomatik düzen ve hizalama
 
 **Düzen ▾** menüsü (`Ctrl+Shift+L` ilk düzeni uygular) veya boş alana sağ tık → *Otomatik düzen*.

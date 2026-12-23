@@ -11,7 +11,7 @@ const { chromium } = (() => { for (const m of ['playwright', '/opt/node22/lib/no
    scan(document.querySelector('#toolbar'), 'toolbar'); scan(document.querySelector('#left'), 'left'); scan(document.querySelector('#palette'), 'palette'); scan(document.querySelector('#status'), 'status');
    for(const k of ['toolsMenuItems', 'analysisMenuItems', 'reqMenuItems']){ menu(10, 10, window[k]()); await sleep(30); scan(document.querySelector('#ctx'), k); hideMenu(); }
    for(const v of Object.keys(VIEWS)){ try { openD(v); await sleep(60); scan(document.querySelector('#view'), v); } catch(e){ found.set('ERR ' + v + ': ' + e.message, v); } }
-   const dlg = [['workflow', () => workflowHub()], ['keys', () => shortcutsDialog()], ['help', () => showHelp()], ['v2', () => sysmlV2Dialog()]];
+   const dlg = [['workflow', () => workflowHub()], ['keys', () => shortcutsDialog()], ['help', () => showHelp()], ['v2', () => sysmlV2Dialog()], ['ares', () => aresDialog()]];
    for(const [n, f] of dlg){ f(); await sleep(60); scan(document.querySelector('#modalBox'), n); document.querySelector('#modal').style.display = 'none'; }
    for(let i = 0; i < TOUR.length; i++){ tourStart(i); await sleep(30); scan(document.querySelector('#tourOv'), 'tour'); } tourEnd();
    const blk = Object.values(M.els).find(e => e.kind === 'Part'); const d = Object.values(M.els).find(e => e.kind === 'Diagram' && e.dtype === 'ibd'); openD(d.id); const sh = d.shapes.find(s => s.el === blk.id); ST.sel = new Set([sh.id]); renderDiagram(); renderProps(); await sleep(60); scan(document.querySelector('#props'), 'props-part');

@@ -1,7 +1,7 @@
 'use strict';
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const LSK = 'sysml-modeler-v1';
-const APP_VER = '1.53.0';
+const APP_VER = '1.57.0';
 const $ = s => document.querySelector(s);
 const uid = () => '_' + Math.random().toString(36).slice(2, 9) + (Date.now() % 1e7).toString(36);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3227,7 +3227,7 @@ function renderProps(){
       break;
     }
     case 'Port':
-      h += pf('Yön', `<select data-f="dir">${['', 'in', 'out', 'inout'].map(v => `<option value="${v}"${(el.dir || '') === v ? ' selected' : ''}>${v || (portDir(el) ? '(tipten: ' + portDir(el) + ')' : '(belirsiz)')}</option>`).join('')}</select>`);
+      h += pf('Yön', `<select data-f="dir">${['', 'in', 'out', 'inout'].map(v => `<option value="${v}"${(el.dir || '') === v ? ' selected' : ''}>${v || (portDir(el) ? '(tipten: ' + esc(portDir(el)) + ')' : '(belirsiz)')}</option>`).join('')}</select>`);
       h += pf('Tip', `<select data-f="type">${typeOpts(el.type, ['InterfaceBlock','Block','Signal','ValueType'])}</select>`);
       h += pf('Eşlenik (~)', `<label class="vchk"><input type="checkbox" data-f="conj"${el.conj ? ' checked' : ''}> conjugated — akış yönleri ters</label>`);
       h += pf('Port türü', `<select data-f="pkind">${[['', 'standart'], ['proxy', 'proxy'], ['full', 'full']].map(([v, t]) => `<option value="${v}"${(el.pkind || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`);
@@ -3694,7 +3694,7 @@ function renderViewBar(){
       <span class="vsep"></span><button class="vb" data-va="cols">☰ Sütunlar / özellikler</button>${xl}`;
     const ls = bar.querySelector('[data-vf="lvl"]'); ls.value = RV.lvl; if(ls.value !== RV.lvl){ RV.lvl = 'all'; ls.value = 'all'; }
   } else if(ST.cur === '@matrix'){
-    const so = (sel, opts) => opts.map(([k, t]) => `<option value="${k}"${sel === k ? ' selected' : ''}>${t}</option>`).join('');
+    const so = (sel, opts) => opts.map(([k, t]) => `<option value="${esc(k)}"${sel === k ? ' selected' : ''}>${esc(t)}</option>`).join('');
     bar.innerHTML = `<label>Satırlar <select data-mf="rows">${so(MX.rows, msetList().filter(x => x[2]).map(x => [x[0], x[1]]))}</select></label>
       <label>Sütunlar <select data-mf="cols">${so(MX.cols, msetList().map(x => [x[0], x[1]]))}</select></label>
       <label>İlişki <select data-mf="rel">${so(MX.rel, [['auto','Otomatik'], ['DeriveReqt','Derive'], ['Satisfy','Satisfy'], ['Verify','Verify'], ['Refine','Refine'], ['Trace','Trace']])}</select></label>
@@ -4907,7 +4907,7 @@ function vcrmHTML(){
     VERIF.forEach(([v]) => {
       const tm = tests.filter(x => x.tMethod === v), res = tm.map(testResult);
       const col = !tm.length ? '' : res.includes('Kaldı') ? RES_COL['Kaldı'] : res.every(x => x === 'Geçti') ? RES_COL['Geçti'] : res.some(x => x === 'Geçti' || x === 'Koşullu') ? RES_COL['Koşullu'] : RES_COL['Planlandı'];
-      h += `<td class="vmc${meth.has(v) ? ' on' : ''}" data-verif="${v}" data-vr="${r.id}" title="${v}${tm.length ? ' — ' + tm.map(x => nm(x) + ': ' + testResult(x)).join(', ') : ''}">${meth.has(v) ? 'X' : ''}${col ? `<i style="background:${col}"></i>` : ''}</td>`;
+      h += `<td class="vmc${meth.has(v) ? ' on' : ''}" data-verif="${v}" data-vr="${r.id}" title="${v}${tm.length ? esc(' — ' + tm.map(x => nm(x) + ': ' + testResult(x)).join(', ')) : ''}">${meth.has(v) ? 'X' : ''}${col ? `<i style="background:${col}"></i>` : ''}</td>`;
     });
     h += `<td>${esc(lv) || '<span class="muted">—</span>'}</td>
       <td><div class="tcell">${tests.map(x => `<span class="chip2"><a class="lnk" data-goto="${x.id}">${esc(nm(x))}${x.procNo ? ' · ' + esc(x.procNo) : ''}</a></span>`).join('')}<button class="tadd" data-trpick="test" data-rid="${r.id}" title="Test bağla / çıkar">+</button></div></td>
@@ -5765,6 +5765,7 @@ function migrateModel(m){
   return notes;
 }
 function loadModel(m){
+  sanitizeModel(m);
   const notes = migrateModel(m); if(notes.length){ setTimeout(() => toast('Model onarıldı: ' + notes.join('; ')), 50); try { console.info('Model onarımı:', notes); } catch(e){ appErr('000:5617', e); } }
   if(typeof SIM !== 'undefined' && SIM){ if(SIM.timer) clearInterval(SIM.timer); SIM = null; }
   M = m;
@@ -5781,7 +5782,7 @@ function parseModelText(txt){
     if(/^\s*</.test(txt)){ const mm = txt.match(/<script type="application\/json" id="embedded-model">([\s\S]*?)<\/script>/); if(mm && mm[1].trim()) m = JSON.parse(mm[1]); }
     else m = JSON.parse(txt.replace(/^\uFEFF/, ''));
   } catch(e){ appErr('000:5632', e); }
-  return validModel(m) ? m : null;
+  return validModel(m) ? (sanitizeModel(m), m) : null;
 }
 function openText(txt, path){
   const m = parseModelText(txt);
@@ -6023,10 +6024,12 @@ function showHelp(){
   <tr><td>Eski / bozuk dosya</td><td>Önceki sürümlerin dosyaları açılırken otomatik yükseltilir; sahipsiz eleman, ucu kopuk ilişki, geçersiz diyagram şekli gibi tutarsızlıklar onarılır ve bildirilir.</td></tr>
   <tr><td>Büyük modeller</td><td>Gereksinim tablosu 150, kapsama analizi 250 satır gösterir; alttaki düğmelerle devamı açılır. Büyük izlenebilirlik matrisleri sayfalı çizilir.</td></tr>
   </table>
-  <p style="text-align:right;margin:12px 0 0"><button class="pbtn" onclick="document.getElementById('modal').style.display='none'">Kapat</button></p>`;
+  <p style="text-align:right;margin:12px 0 0"><button class="pbtn" data-mclose="1">Kapat</button></p>`;
   $('#modal').style.display = 'flex';
 }
 $('#modal').addEventListener('mousedown', ev => { if(ev.target.id === 'modal') $('#modal').style.display = 'none'; });
+/* satır içi onclick yerine (CSP satır içi olay işleyicilerini engeller) */
+$('#modal').addEventListener('click', ev => { if(ev.target.closest('[data-mclose]')) $('#modal').style.display = 'none'; });
 
 /* splitters */
 (function(){

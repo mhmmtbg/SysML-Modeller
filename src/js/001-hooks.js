@@ -14,7 +14,7 @@ function runHooks(list, where, args){ list.forEach((h, i) => { try { h.apply(nul
   const _rp0 = renderProps;
   renderProps = function(){ _rp0.apply(this, arguments); const t = typeof propTarget === 'function' ? propTarget() : {}; runHooks(HOOKS.props, 'props', [t || {}, $('#props')]); };
   [['tools', 'toolsMenuItems'], ['analysis', 'analysisMenuItems'], ['layout', 'layoutMenuItems'], ['req', 'reqMenuItems']].forEach(([k, fn]) => {
-    const orig = window[fn] || eval(fn);
+    const orig = window[fn]; /* üst düzey function bildirimi: window üzerinde */
     const w = function(){ const r = orig.apply(this, arguments); runHooks(HOOKS.menu[k], 'menu.' + k, [r]); return r; };
     if(fn === 'toolsMenuItems') toolsMenuItems = w; else if(fn === 'analysisMenuItems') analysisMenuItems = w; else if(fn === 'reqMenuItems') reqMenuItems = w; else layoutMenuItems = w;
   });

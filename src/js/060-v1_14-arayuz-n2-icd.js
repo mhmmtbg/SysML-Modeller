@@ -87,7 +87,7 @@ function n2HTML(){
   D.nodes.forEach((r, i) => {
     h += '<tr>';
     D.nodes.forEach((cN, j) => {
-      if(i === j){ h += `<td class="n2d"${r.el ? ` data-ago="${r.id}"` : ''}>${r.el && r.el.icon ? iconInline(iconOf(r.el).ic, 16, '#26364b') + ' ' : ''}${esc(r.name)}</td>`; return; }
+      if(i === j){ h += `<td class="n2d"${r.el ? ` data-ago="${r.id}"` : ''}>${r.el && iconOf(r.el) ? iconInline(iconOf(r.el).ic, 16, '#26364b') + ' ' : ''}${esc(r.name)}</td>`; return; }
       const L = D.cells.get(r.id + '|' + cN.id) || [];
       const bad = L.some(x => icdIssues(x.c).some(q => q[0] === 'hata')), warn = L.some(x => icdIssues(x.c).some(q => q[0] === 'uyarı'));
       h += `<td class="n2c${L.length ? ' on' : ''}${bad ? ' bad' : warn ? ' warn' : ''}${i < j ? ' up' : ' lo'}">${L.map(x => { const it = cItems(x.c); return `<div class="n2i" data-n2c="${x.c.id}" title="${esc((x.c.icdId ? x.c.icdId + ' · ' : '') + (x.c.name || '') + '\n' + cEnd(x.c, 0).label + ' → ' + cEnd(x.c, 1).label)}">${x.bi ? '↔ ' : ''}<b>${esc(x.c.icdId || x.c.name || 'bağlantı')}</b>${it.length ? ' ' + esc(it.map(q => q.name).join(', ')) : x.c.name && x.c.icdId ? ' ' + esc(x.c.name) : ''}</div>`; }).join('')}</td>`;

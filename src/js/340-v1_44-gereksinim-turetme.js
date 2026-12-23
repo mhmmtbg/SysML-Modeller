@@ -32,6 +32,7 @@ function deriveRun(ruleIds){
     });
   });
   derivedReqs().filter(r => on.has(r.derivedFrom.rule) && !seen.has(r.derivedFrom.sig) && reqStatus(r) !== 'İptal').forEach(r => out.push({sig:r.derivedFrom.sig, rule:r.derivedFrom.rule, ruleTr:(DERIVE_RULES.find(x => x.id === r.derivedFrom.rule) || {}).tr || r.derivedFrom.rule, state:'kaynak yok', req:r, level:reqLevel(r), subsys:r.subsys, name:r.name, text:r.text, note:'Kaynağı modelde artık yok veya kural artık bu gereksinimi üretmiyor'}));
+  const skip = M.deriveSkip || {}; out.forEach(s => { if(s.state === 'yeni' && skip[s.sig]) s.state = 'ret'; });
   runHooks(DERIVE_HOOKS.run, 'deriveRun', [out]);
   return out;
 }
@@ -149,11 +150,17 @@ VALIDATORS.push(add => {
 /* ---------- sihirbaz görünümü ---------- */
 let DV = {sel:new Set(), show:'acik', parent:'', list:null, edits:{}, rule:'all'};
 function deriveList(){ if(!DV.list || DV.rev !== REV || DV.m !== M){ DV.list = deriveRun(); DV.rev = REV; DV.m = M; runHooks(DERIVE_HOOKS.list, 'deriveList', [DV.list]); const ok = new Set(DV.list.filter(x => x.state !== 'mevcut').map(x => x.sig)); DV.sel = new Set([...DV.sel].filter(x => ok.has(x))); } return DV.list; }
+/* reddedilen imzalar modelde tutulur: aynı öneri sonraki hesaplarda yeniden açılmaz */
+function deriveReject(sigs, on){
+  const st = new Map(deriveList().map(s => [s.sig, s.state])), L = sigs.filter(x => st.get(x) === (on ? 'yeni' : 'ret')); if(!L.length) return 0;
+  snap(); M.deriveSkip = M.deriveSkip || {}; const t = new Date().toISOString().slice(0, 10); L.forEach(x => { if(on) M.deriveSkip[x] = t; else delete M.deriveSkip[x]; }); if(!Object.keys(M.deriveSkip).length) delete M.deriveSkip;
+  DV.sel.clear(); afterChange(); return L.length;
+}
 function deriveRefresh(){ DV.list = null; DV.sel = new Set(); DV.edits = {}; }
-const DSTATE = {'yeni':['Yeni', '#2e7d32'], 'güncelle':['Güncelle', '#d18a00'], 'mevcut':['Mevcut', '#7f8c8d'], 'kaynak yok':['Kaynak yok', '#c0392b']};
+const DSTATE = {'yeni':['Yeni', '#2e7d32'], 'güncelle':['Güncelle', '#d18a00'], 'mevcut':['Mevcut', '#7f8c8d'], 'kaynak yok':['Kaynak yok', '#c0392b'], 'ret':['Reddedilen', '#596273']};
 function deriveHTML(){
   const cfg = deriveCfg(), L = deriveList();
-  let h = `<div class="tsw"><div class="sub"><span>Kurallar</span></div><div class="dvrules">${DERIVE_RULES.map(r => `<label class="dvrule" title="${esc(r.doc)}"><input type="checkbox" data-dvr="${r.id}"${cfg.rules[r.id] !== false ? ' checked' : ''}> <b>${esc(r.tr)}</b> <span class="muted">(${L.filter(s => s.rule === r.id && s.state !== 'mevcut').length})</span></label>${(r.opts || []).map(([k, t, d]) => { const v = ((cfg.ruleOpts || {})[r.id] || {})[k]; return `<label class="dvopt"><input type="checkbox" data-dvo="${r.id}|${k}"${(v == null ? d : v) ? ' checked' : ''}> ${esc(t)}</label>`; }).join('')}`).join('')}</div>`;
+  let h = `<div class="tsw"><details class="dvset" data-dvset="1"${(DV.setOpen == null ? DV.rule === 'all' : DV.setOpen) ? ' open' : ''}><summary>Kurallar ve bütçe ayarları</summary><div class="dvrules">${DERIVE_RULES.map(r => `<label class="dvrule" title="${esc(r.doc)}"><input type="checkbox" data-dvr="${r.id}"${cfg.rules[r.id] !== false ? ' checked' : ''}> <b>${esc(r.tr)}</b> <span class="muted">(${L.filter(s => s.rule === r.id && s.state !== 'mevcut' && s.state !== 'ret').length})</span></label>${(r.opts || []).map(([k, t, d]) => { const v = ((cfg.ruleOpts || {})[r.id] || {})[k]; return `<label class="dvopt"><input type="checkbox" data-dvo="${r.id}|${k}"${(v == null ? d : v) ? ' checked' : ''}> ${esc(t)}</label>`; }).join('')}`).join('')}</div>`;
   /* bütçe ayarları */
   if(cfg.rules.butce !== false){
     const cs = budgetCands(), blocks = Object.values(M.els).filter(b => b.kind === 'Block' && kidsOf(b.id).some(p => p.kind === 'Part')).sort(sortEls);
@@ -164,15 +171,16 @@ function deriveHTML(){
       <td><select class="fmsel" data-dbm="${c.r.id}"><option value="oran"${(bc.method || 'oran') === 'oran' ? ' selected' : ''}>Mevcut değerlerle orantılı</option><option value="esit"${bc.method === 'esit' ? ' selected' : ''}>Eşit</option></select></td>
       <td><input class="fmsel" data-dbg="${c.r.id}" value="${esc(bc.margin == null ? '10' : String(bc.margin))}" style="width:56px"></td><td>${P.avail != null ? trNum(P.avail) + ' ' + esc(P.unit) : '—'}</td><td>${P.err ? `<span class="tsbad">${esc(P.err)}</span>` : P.fallback ? '<span class="muted">Bazı part\'larda değer yok — eşit dağıtıldı</span>' : `<span class="tsok">${P.rows.length} pay</span>`}</td></tr>`; }).join('')}</tbody></table>` : '<div class="muted">Metninde bütçe özelliğinin birimiyle sayısal üst sınır (ör. "45 kg\'ı aşmayacaktır", "en fazla 120 W") geçen gereksinim yok.</div>';
   }
+  h += '</details>';
   /* öneriler */
-  const st = s => DV.show === 'acik' ? s.state !== 'mevcut' : DV.show === 'hepsi' ? true : s.state === DV.show;
+  const st = s => DV.show === 'acik' ? s.state !== 'mevcut' && s.state !== 'ret' : DV.show === 'hepsi' ? true : s.state === DV.show;
   const vis = L.filter(s => st(s) && (DV.rule === 'all' || s.rule === DV.rule)), cnt = k => L.filter(s => s.state === k).length;
   const reqs = allReqs().filter(r => reqStatus(r) !== 'İptal');
   h += `<div class="sub"><span>Öneriler</span></div><div class="cards">${Object.entries(DSTATE).map(([k, [t, c]]) => `<div class="card dvcard${DV.show === k ? ' on' : ''}" data-dvshow="${k}"><div class="cv" style="color:${c}">${cnt(k)}</div><div class="ct">${t}</div></div>`).join('')}</div>`;
   h += `<div class="li">Göster <select data-dvs="1"><option value="acik"${DV.show === 'acik' ? ' selected' : ''}>İşlem bekleyenler</option><option value="hepsi"${DV.show === 'hepsi' ? ' selected' : ''}>Tümü</option>${Object.keys(DSTATE).map(k => `<option value="${k}"${DV.show === k ? ' selected' : ''}>${DSTATE[k][0]}</option>`).join('')}</select> Kural <select data-dvrf="1"><option value="all">Tümü</option>${DERIVE_RULES.map(r => `<option value="${r.id}"${DV.rule === r.id ? ' selected' : ''}>${esc(r.tr)}</option>`).join('')}</select>
     <span class="vsep"></span> Yeni gereksinimlerin üst gereksinimi (isteğe bağlı) <select data-dvp="1" class="noi18n" style="max-width:300px"><option value="">—</option>${reqs.map(r => `<option value="${r.id}"${DV.parent === r.id ? ' selected' : ''}>${esc((r.reqId || '') + ' ' + (r.name || ''))}</option>`).join('')}</select></div>`;
   if(!vis.length) return h + `<div class="vempty">${L.length ? 'Bu süzgeçte öneri yok.' : 'Seçili kurallar bu modelde öneri üretmedi.'}</div></div>`;
-  h += `<table class="rt fmt dvt"><thead><tr><th><input type="checkbox" data-dvall="1"${vis.every(s => s.state === 'mevcut' || DV.sel.has(s.sig)) ? ' checked' : ''}></th><th>Durum</th><th>Kural</th><th>Seviye / alt sistem</th><th>Başlık</th><th style="min-width:340px">Gereksinim metni</th><th>Doğrulama</th><th>Kaynak</th><th>Kalite</th></tr></thead><tbody>`;
+  h += `<table class="rt fmt dvt"><thead><tr><th><input type="checkbox" data-dvall="1"${vis.every(s => s.state === 'mevcut' || DV.sel.has(s.sig)) ? ' checked' : ''}></th><th>Durum</th><th>Kural</th><th>Seviye / alt sistem</th><th>Başlık</th><th style="min-width:300px">Gereksinim metni</th><th>Doğrulama</th><th style="min-width:190px">Kaynak</th><th>Kalite</th></tr></thead><tbody>`;
   const lim = DV.lim || 200;
   vis.slice(0, lim).forEach(s => {
     const tx = DV.edits[s.sig] != null ? DV.edits[s.sig] : s.text, iss = (() => { try { return s.state === 'kaynak yok' ? [] : reqQuality({text:tx, reqId:'\u0000'}); } catch(e){ return []; } })(), [lt, lc] = DSTATE[s.state];
@@ -184,7 +192,7 @@ function deriveHTML(){
   h += `</tbody></table>${vis.length > lim ? `<div class="li" style="margin-top:6px"><button class="vb" data-dvmore="1">Daha fazla göster (${vis.length - lim} öneri daha)</button> <span class="muted">Tümünü seç / Tüm yenileri seç gizli satırları da kapsar.</span></div>` : ''}<div class="li" style="margin-top:8px"><button class="vb pri" data-dvgo="1"${DV.sel.size ? '' : ' disabled'}>Seçilenleri uygula (${DV.sel.size})</button> <span class="muted">Yeni → "Taslak" gereksinim + Satisfy/Derive ilişkileri · Güncelle → metin yenilenir, bağlı ilişkiler şüpheli olur · Kaynak yok → "İptal" durumuna alınır</span></div></div>`;
   return h;
 }
-function deriveBar(){ return `<button class="vb pri" data-dvgo="1"${DV.sel.size ? '' : ' disabled'}>✓ Seçilenleri uygula (${DV.sel.size})</button><span class="vsep"></span><button class="vb" data-dva="refresh">↻ Yeniden hesapla</button><button class="vb" data-dva="selnew">Tüm yenileri seç</button><button class="vb" data-dva="none">Seçimi temizle</button><span class="vsep"></span><button class="vb" data-dva="xl">⤒ Excel</button>`; }
+function deriveBar(){ return `<button class="vb pri" data-dvgo="1"${DV.sel.size ? '' : ' disabled'}>✓ Seçilenleri uygula (${DV.sel.size})</button><span class="vsep"></span><button class="vb" data-dva="refresh">↻ Yeniden hesapla</button><button class="vb" data-dva="selnew">Tüm yenileri seç</button><button class="vb" data-dva="none">Seçimi temizle</button><button class="vb" data-dva="rej"${DV.sel.size ? '' : ' disabled'} title="Seçili yeni önerileri reddeder; reddedilenler yeniden önerilmez. Reddedilenler süzgecinde seçiliyse reddi geri alır.">${DV.show === 'ret' ? 'Reddi geri al' : 'Reddet'}</button><span class="vsep"></span><button class="vb" data-dva="xl">⤒ Excel</button>`; }
 VIEWS['@derive'] = {tr:'Gereksinim Türetme', ic:'Tü', note:'Modelin kendisinden gereksinim önerileri üretilir: <b>arayüzlerden</b> (bağlantı, ICD alanları) ve <b>bütçe dağıtımından</b> (sistem sınırının alt sistemlere paylaştırılması).<br><br>Öneriler doğrudan modele yazılmaz: işaretleyip <b>Seçilenleri uygula</b> ile kabul edin. Kabul edilen gereksinim "Taslak" olarak oluşur, kaynağını hatırlar ve Satisfy / Derive ilişkileri kurulur. Sihirbaz tekrar çalıştırıldığında aynı gereksinimi yinelemez; kaynak değiştiyse <b>Güncelle</b>, silindiyse <b>Kaynak yok</b> önerir.', render:deriveHTML, bar:deriveBar, status:() => { const L = deriveList(); return L.filter(s => s.state === 'yeni').length + ' yeni öneri · ' + L.filter(s => s.state === 'güncelle').length + ' güncelleme'; }};
 function deriveXlsx(){
   const L = deriveList(), rows = [['Durum', 'Kural', 'Seviye', 'Alt sistem', 'Başlık', 'Gereksinim metni', 'Doğrulama', 'Kaynak', 'Mevcut ID'].map(v => ({v, s:1}))];
@@ -200,9 +208,11 @@ function deriveXlsx(){
     if(d.dva === 'refresh'){ deriveRefresh(); rer(); toast('Öneriler yeniden hesaplandı'); }
     if(d.dva === 'selnew'){ deriveList().filter(s => s.state === 'yeni').forEach(s => DV.sel.add(s.sig)); rer(); }
     if(d.dva === 'none'){ DV.sel.clear(); rer(); }
+    if(d.dva === 'rej'){ const n = deriveReject([...DV.sel], DV.show !== 'ret'); rer(); toast(DV.show === 'ret' ? n + ' öneri yeniden değerlendirmeye alındı' : n + ' öneri reddedildi (Reddedilen süzgecinden geri alınabilir)'); }
     if(d.dva === 'xl') deriveXlsx();
     if(d.dvgo){ const L = deriveList().filter(s => DV.sel.has(s.sig)).map(s => Object.assign({}, s, {gen:s.text, text:sentEnd(sentCap(DV.edits[s.sig] != null ? DV.edits[s.sig] : s.text))})); const r = deriveApply(L, DV.parent, {mkTests:!!DV.mkTests}); deriveRefresh(); rer(); toast(`${r.n} gereksinim oluşturuldu, ${r.u} güncellendi, ${r.x} iptal edildi` + (r.t ? `, ${r.t} doğrulama faaliyeti eklendi` : '')); }
   });
+  V.addEventListener('toggle', ev => { if(ev.target.dataset && ev.target.dataset.dvset) DV.setOpen = ev.target.open; }, true);
   V.addEventListener('change', ev => {
     if(ST.cur !== '@derive') return; const t = ev.target, d = t.dataset, cfg = deriveCfg(), bset = (id, k, v) => { cfg.budget[id] = Object.assign({}, cfg.budget[id] || {}, {[k]:v}); };
     if(d.dvr){ cfg.rules[d.dvr] = t.checked; deriveRefresh(); rer(); return; }
@@ -229,7 +239,7 @@ if(typeof WF_STEPS !== 'undefined') WF_STEPS[0].a.splice(1, 0, ['Türetme sihirb
   const css = document.createElement('style');
   css.textContent = `.dvrules{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:4px 0 8px}.dvrule{white-space:nowrap}.dvopt{white-space:nowrap;font-size:12px;color:#445;margin-left:-8px}
 .dvt textarea.dvtx{width:100%;min-width:320px;font:inherit;font-size:12.5px;border:1px solid #c8d0db;border-radius:4px;padding:3px 5px;resize:vertical}
-.dvcard{cursor:pointer}.dvcard.on{outline:2px solid #26364b}body.dark .dvt textarea.dvtx{background:#1f2a38;color:#e8edf3;border-color:#3b4b60}`;
+.dvset{margin:4px 0 8px}.dvset>summary{cursor:pointer;font-weight:600;padding:4px 0}.tsw .li select{font:inherit;padding:3px 6px;border:1px solid #c8cfd9;border-radius:4px;background:#fff}.dvcard{cursor:pointer}.dvcard.on{outline:2px solid #26364b}`;
   document.head.appendChild(css);
 }
 if(typeof UI_RULES !== 'undefined') UI_RULES.unshift([/türetme|derive/i, 'wand']);
