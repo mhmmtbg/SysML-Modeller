@@ -16,6 +16,8 @@ const GOLD = path.join(__dirname, 'altin', 'cikti.json'), UPD = process.argv.inc
     class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(t); } static now() { return t += 7; } }
     FD.UTC = RD.UTC; FD.parse = RD.parse; window.Date = FD;
     try { localStorage.clear(); } catch (e) {}
+    /* yazı genişliği bilgisayardaki yazı tipine bağlıdır: ölçüm sabit bir yaklaşımla değiştirilir ki altın dosya her makinede aynı olsun */
+    CanvasRenderingContext2D.prototype.measureText = function (t) { const m = /([\d.]+)px/.exec(this.font), z = m ? +m[1] : 12, b = /bold|[6-9]00/.test(this.font) ? 1.06 : 1; let w = 0; for (const c of String(t)) w += /[iıljtfrI.,:;'|!()\[\] ]/.test(c) ? 0.3 : /[mwMW@%]/.test(c) ? 0.85 : /[A-ZÇĞİÖŞÜ]/.test(c) ? 0.66 : 0.54; return { width: w * z * b }; };
   });
   await p.goto('file://' + FILE); await p.waitForTimeout(800);
   const out = await p.evaluate(async () => {
