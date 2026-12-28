@@ -1,0 +1,48 @@
+name: Windows paketi
+on:
+  push: { branches: [main, 'masaustu/**'], tags: ['v*'] }
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paket:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.25.x', cache: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Araçlar
+        shell: pwsh
+        run: |
+          pip install markdown==3.11
+          npm install --no-save --no-package-lock playwright@1.63.0
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          $wv = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue
+          if (-not $wv) { Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile wv2.exe; Start-Process .\wv2.exe '/silent','/install' -Wait }
+          "WebView2: $($wv.pv)"
+      - name: Bağımlılık özeti
+        shell: pwsh
+        run: |
+          python -c "import shutil; shutil.copy('app/sysml-modeler.html','desktop/app.html')"
+          cd desktop; if (Test-Path go.sum) { go mod verify } else { go mod tidy }; Get-Content go.sum
+      - name: Kabuk testleri
+        run: cd desktop && go vet -unsafeptr=false . && go test ./...
+      - name: Paketleme
+        run: python tools/paket.py --kurulum
+        env: { PYTHONIOENCODING: utf-8 }
+      - name: Kur, çalıştır, kaldır
+        run: node tests/windows.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            dist/*
+            desktop/go.sum
+          retention-days: 30

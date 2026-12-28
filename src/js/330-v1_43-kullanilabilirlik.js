@@ -12,7 +12,7 @@ const MENU_GROUPS = {
     ['Ekip çalışması (modüller)', /[Mm]odül/],
     ['Kütüphaneler ve şablonlar', /Şablon ekle|kütüphane/i],
     ['Modelleme yardımcıları', /arayüz bağla|MagicGrid|Bul ve değiştir|IBD|Bağlam diyagramı|akıllı paket/i],
-    ['Görünüm ve erişilebilirlik', /kontrast|Tanıtım turu|Klavye kısayol|İş akışı/i]],
+    ['Görünüm ve erişilebilirlik', /kontrast|Tanıtım turu|Klavye kısayol|İş akışı|Hakkında/i]],
     show:['Modelleme yardımcıları', 'Model kalitesi', 'Rapor ve doküman', 'İnceleme, paylaşım ve güvenlik', 'Birleştirme ve karşılaştırma', 'Değişim formatları (ReqIF, XMI, SysML v2)', 'Ekip çalışması (modüller)', 'Kütüphaneler ve şablonlar', 'Görünüm ve erişilebilirlik']},
   analysis:{cls:[
     ['Hesap ve bütçe', /Parametrik|Bütçe/],
@@ -117,7 +117,7 @@ STATUS_HOOKS.push(() => tourPromptShow());
 $('#modal').addEventListener('click', ev => { if(ev.target.closest('#hlpTour')) tourStart(0); else if(ev.target.closest('#hlpKeys')) shortcutsDialog(); });
 /* ---------- klavye kısayolları ---------- */
 const SHORTCUTS = [
-  ['Genel', [['Ctrl+K', 'Komut paleti'], ['Ctrl+S / Ctrl+Shift+S', 'Kaydet / farklı kaydet'], ['Ctrl+O', 'Dosya aç'], ['Ctrl+Z / Ctrl+Y', 'Geri al / yinele'], ['Ctrl+F', 'Modelde ara'], ['Alt+← / Alt+→', 'Önceki / sonraki diyagram'], ['?', 'Bu liste'], ['Esc', 'Pencereyi, menüyü veya aracı kapat']]],
+  ['Genel', [['Ctrl+K', 'Komut paleti'], ['Ctrl+S / Ctrl+Shift+S', 'Kaydet / farklı kaydet'], ['Ctrl+O', 'Dosya aç'], ['Ctrl+P', 'Açık diyagramı yazdır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / yinele'], ['Ctrl+F', 'Modelde ara'], ['Alt+← / Alt+→', 'Önceki / sonraki diyagram'], ['?', 'Bu liste'], ['Esc', 'Pencereyi, menüyü veya aracı kapat']]],
   ['Diyagram', [['Ctrl+A', 'Tümünü seç'], ['Ctrl+C / Ctrl+V', 'Kopyala / yapıştır (Shift: yeni eleman olarak)'], ['Ctrl+D', 'Çoğalt'], ['Delete / Shift+Delete', 'Modelden sil / yalnız diyagramdan kaldır'], ['F2', 'Yeniden adlandır'], ['Ok tuşları (Shift: 1 px)', 'Seçimi taşı'], ['+ / −', 'Yakınlaş / uzaklaş'], ['Ctrl+Shift+L', 'Otomatik düzen'], ['Boşluk + sürükle', 'Kaydır']]],
   ['Model ağacı', [['F2', 'Yeniden adlandır'], ['Enter', 'Diyagramı aç'], ['Delete', 'Modelden sil']]],
   ['Menüler ve pencereler', [['↑ / ↓', 'Menüde gezin'], ['Enter / Boşluk', 'Seç'], ['Tab / Shift+Tab', 'Penceredeki alanlar arasında (pencere içinde kalır)'], ['← / →', 'Tanıtım turunda önceki / sonraki']]]

@@ -1,7 +1,7 @@
 'use strict';
 const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const LSK = 'sysml-modeler-v1';
-const APP_VER = '1.57.0';
+const APP_VER = '1.58.0';
 const $ = s => document.querySelector(s);
 const uid = () => '_' + Math.random().toString(36).slice(2, 9) + (Date.now() % 1e7).toString(36);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5699,11 +5699,19 @@ function updTitle(){
 function markDirty(){ if(!dirty){ dirty = true; updTitle(); } }
 let aT = null;
 function persist(){
-  if(NATIVE){ clearTimeout(aT); aT = setTimeout(() => { try { window.nativeAutosave(JSON.stringify(pack(), clean), curPath, dirty); } catch(e){ appErr('000:5558', e); } }, 500); return; }
+  if(NATIVE){ clearTimeout(aT); aT = setTimeout(nativePersist, 500); return; }
   /* tarayıcı: art arda değişiklikler tek yazmada birleşir (3 MB'lık modelde her yazma ~200 ms); sayfa kapanırken bekleyen yazma hemen yapılır */
   clearTimeout(aT); aT = setTimeout(persistNow, 500);
 }
 let PERSIST_WARNED = false;
+async function nativePersist(){ clearTimeout(aT); aT = null; if(!M) return;
+  try { await window.nativeAutosave(JSON.stringify(pack(), clean), curPath, dirty); PERSIST_WARNED = false; }
+  catch(e){ appErr('nativeAutosave', e); if(!PERSIST_WARNED){ PERSIST_WARNED = true; toast('Otomatik kayıt yazılamadı: ' + e + ' — modeli Kaydet ile dosyaya kaydedin'); } } }
+/* diskteki dosyanın son bilinen damgası: başkası değiştirdiyse üzerine sessizce yazılmaz */
+let DISK = {path:'', sig:''};
+async function diskSig(p){ if(!p || typeof window.nativeStat !== 'function') return ''; try { const s = await window.nativeStat(p); return s && !s.error ? s.mtime + '|' + s.size : ''; } catch(e){ appErr('nativeStat', e); return ''; } }
+async function diskMark(p){ DISK = {path:p, sig:''}; const sig = await diskSig(p); if(DISK.path === p) DISK.sig = sig; }
+async function diskChanged(p){ if(DISK.path !== p || !DISK.sig) return false; const s = await diskSig(p); return !!s && s !== DISK.sig; }
 function persistNow(){ clearTimeout(aT); aT = null; if(NATIVE || !M) return; let txt = '';
   try { txt = JSON.stringify(pack(), clean); localStorage.setItem(LSK, txt); PERSIST_WARNED = false; }
   catch(e){ appErr('persist', e); if(!PERSIST_WARNED){ PERSIST_WARNED = true; const mb = (txt.length * 2 / 1048576).toFixed(1); toast(/quota/i.test(e.name + ' ' + e.message) ? `Model (${mb} MB) tarayıcının yerel deposuna sığmıyor — değişiklikleri Kaydet ile dosyaya kaydedin` : 'Model tarayıcı deposuna yazılamadı — değişiklikleri Kaydet ile dosyaya kaydedin'); } } }
@@ -5712,16 +5720,21 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 let pT = null;
 function persistSoon(){ clearTimeout(pT); pT = setTimeout(persist, 400); }
 async function saveJSON(saveAs){
+  const ch0 = MCHG;
   const txt = JSON.stringify(pack(), clean, 1);
   if(!NATIVE){ download(new Blob([txt], {type:'application/json'}), fileSafe(E(M.rootId).name) + '.sysml.json'); toast('Model kaydedildi (JSON)'); return; }
   try {
-    if(curPath && !saveAs){ if(typeof lockBeforeSave === 'function' && !(await lockBeforeSave())) return; await window.nativeWrite(curPath, txt); }
+    if(curPath && !saveAs){ if(typeof lockBeforeSave === 'function' && !(await lockBeforeSave())) return;
+      if(await diskChanged(curPath) && !confirm('Bu dosya siz açtıktan sonra başka bir kullanıcı veya program tarafından değiştirilmiş. Üzerine yazılırsa o değişiklikler kaybolur.\n\nYine de üzerine yazılsın mı? (İptal edip Farklı kaydet ile ayrı bir dosyaya kaydedebilirsiniz.)')) return;
+      await window.nativeWrite(curPath, txt); }
     else {
       const r = await nDialog('save', curPath ? baseName(curPath) : fileSafe(E(M.rootId).name) + '.sysml', 'SysML model (*.sysml)|*.sysml|JSON (*.json)|*.json', txt, false);
       if(r.error) throw r.error; if(!r.path) return;
       curPath = r.path;
     }
-    dirty = false; updTitle(); persist(); toast('Kaydedildi: ' + baseName(curPath));
+    /* kaydetme sürerken yapılan değişiklik kaydedilmemiş sayılır */
+    dirty = MCHG !== ch0; diskMark(curPath); updTitle(); persist(); toast('Kaydedildi: ' + baseName(curPath));
+    if(typeof window.nativeRecent === 'function') window.nativeRecent(curPath).catch(e => appErr('nativeRecent', e));
   } catch(e){ toast('Kaydedilemedi: ' + e); }
 }
 function saveHTML(){
@@ -5789,6 +5802,8 @@ function openText(txt, path){
   if(!m){ toast('Geçerli bir model dosyası değil'); return false; }
   snap(); loadModel(m); ST.back = []; ST.fwd = [];
   curPath = path && /\.(sysml|json)$/i.test(path) ? path : '';
+  /* masaüstünde geri al, önceki dosyanın içeriğini bu dosyanın yoluna taşımasın */
+  if(NATIVE){ undoStack.length = 0; redoStack.length = 0; diskMark(curPath); if(curPath && typeof window.nativeRecent === 'function') window.nativeRecent(curPath).catch(e => appErr('nativeRecent', e)); }
   dirty = !curPath; afterLoad(); updTitle(); toast('Model açıldı: ' + E(M.rootId).name);
   return true;
 }
@@ -5803,13 +5818,13 @@ async function openFile(){
   if(dirty && !confirm('Kaydedilmemiş değişiklikler var. Yine de başka bir model açılsın mı?')) return;
   const r = await nDialog('open', '', 'Model dosyaları (*.sysml;*.json;*.html)|*.sysml;*.json;*.html;*.htm|Tüm dosyalar (*.*)|*.*');
   if(r.error) return toast('Açılamadı: ' + r.error);
-  if(r.path) openText(r.text, r.path);
+  if(r.path && !(typeof window.nativeActivate === 'function' && await window.nativeActivate(r.path))) openText(r.text, r.path);
 }
 function emptyModel(){ M = {uid:uid(), v:1, els:{}, rootId:null}; const r = mk('Model', null, {name:'Model'}); M.rootId = r.id; mk('Package', r.id, {name:'Paket1'}); return M; }
 
 /* ================= TOOLBAR / KEYS ================= */
 const ACT = {
-  new(){ if(NATIVE && dirty && !confirm('Kaydedilmemiş değişiklikler var. Devam edilsin mi?')) return; if(!NATIVE && !confirm('Yeni boş model oluşturulsun mu? (Mevcut model Geri Al ile geri getirilebilir; kalıcı yedek için önce Kaydet\'i kullanın.)')) return; snap(); const m = emptyModel(); m.ui = {open:[], cur:null, exp:[m.rootId]}; loadModel(m); curPath = ''; dirty = true; afterLoad(); updTitle(); },
+  new(){ if(NATIVE && dirty && !confirm('Kaydedilmemiş değişiklikler var. Devam edilsin mi?')) return; if(!NATIVE && !confirm('Yeni boş model oluşturulsun mu? (Mevcut model Geri Al ile geri getirilebilir; kalıcı yedek için önce Kaydet\'i kullanın.)')) return; snap(); const m = emptyModel(); m.ui = {open:[], cur:null, exp:[m.rootId]}; loadModel(m); if(NATIVE){ undoStack.length = 0; redoStack.length = 0; diskMark(''); } curPath = ''; dirty = !NATIVE; afterLoad(); updTitle(); },
   navBack, navFwd,
   reqMenu(){ const b = document.querySelector('[data-act="reqMenu"]').getBoundingClientRect(); setTimeout(() => menu(b.left, b.bottom + 4, reqMenuItems()), 0); },
   analysisMenu(){ const b = document.querySelector('[data-act="analysisMenu"]').getBoundingClientRect(); setTimeout(() => menu(b.left, b.bottom + 4, analysisMenuItems()), 0); },
@@ -5837,8 +5852,12 @@ const ACT = {
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if(b && ACT[b.dataset.act]) ACT[b.dataset.act](); });
 document.addEventListener('keydown', ev => {
   const tag = (ev.target.tagName || '').toLowerCase();
-  if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
   const k = ev.key, c = ev.ctrlKey || ev.metaKey;
+  if(tag === 'input' || tag === 'textarea' || tag === 'select'){
+    /* alanda yazarken de Ctrl+S modeli kaydeder: önce alandaki değer işlenir */
+    if(c && !ev.altKey && (k === 's' || k === 'S')){ ev.preventDefault(); ev.target.blur(); setTimeout(() => saveJSON(ev.shiftKey), 0); }
+    return;
+  }
   if(k === ' '){ ST.space = true; ev.preventDefault(); return; }
   if(ev.altKey && k === 'ArrowLeft'){ ev.preventDefault(); navBack(); return; }
   if(ev.altKey && k === 'ArrowRight'){ ev.preventDefault(); navFwd(); return; }
@@ -5847,6 +5866,7 @@ document.addEventListener('keydown', ev => {
   if(c && (k === 's' || k === 'S')){ ev.preventDefault(); saveJSON(ev.shiftKey); return; }
   if(c && ev.shiftKey && (k === 'l' || k === 'L')){ ev.preventDefault(); const d0 = cur(); if(d0) runLayout(LAYOUTS[d0.dtype][0][0]); return; }
   if(c && (k === 'o' || k === 'O')){ ev.preventDefault(); openFile(); return; }
+  if(c && (k === 'p' || k === 'P') && cur()){ ev.preventDefault(); printDiagram(cur()); return; }
   if(k === 'Escape' && ST.painter){ fmtPainter(true); return; }
   if(k === 'Escape'){ if($('#modal').style.display === 'flex'){ $('#modal').style.display = 'none'; return; } setTool(null); ST.sel.clear(); hideMenu(); renderDiagram(); renderProps(); return; }
   const d = cur();

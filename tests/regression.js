@@ -1054,6 +1054,53 @@ const ok = (name, cond, info) => { results.push({ name, ok: !!cond, info }); con
     loadModel(demo()); afterLoad(); const d = Object.values(M.els).find(e => e.kind === 'Diagram' && e.dtype === 'stm'); openD(d.id); simStart(); const q = 'güçBirimi.güç'; o.off = SIM.par === false && SIM.vars.get(q) !== 98; document.querySelector('[data-simpar]').click(); o.on = SIM.vars.get(q) === 98; SIM.vars.set('güçBirimi.akım', 2); simSample(); o.live = SIM.vars.get(q) === 56; const n = SIM.parP.n; simSample(); o.cached = SIM.parP.n === n; simStop && simStop(); return o; });
   ok('XMI sıralama diyagramı: mesaj sırası, fragment ağacı ve yaşam çizgisi tipleri gidiş-dönüşte korunur (yerleşimli ve yerleşimsiz); parametrik eşbenzetim varsayılan kapalı, girdiyle değişir', Object.values(xi).every(v => v === true), xi);
 
+  console.log('8h2) Masaüstü bütünleşmesi, dosya bırakma, yazdırma (v1.58)');
+  { /* kabuk benzetimi: exe'nin sayfaya verdiği işlevler, bellekte bir disk */
+    const p2 = await browser.newPage({ viewport: { width: 1300, height: 800 } }); const e2 = []; let answer = true; const asked = [];
+    p2.on('pageerror', e => e2.push(e.message)); p2.on('dialog', d => { asked.push(d.message()); answer ? d.accept() : d.dismiss(); });
+    await p2.addInitScript(() => { if (window !== window.top) return;
+      const F = window.__fs = {}, L = window.__log = { auto: [], close: [], recent: [], act: [] }; let tick = 1;
+      window.__put = (p, t) => { F[p] = { t, m: String(++tick) }; };
+      const N = { nativeInfo: () => window.__info || {}, nativeAutosave: (d, p, y) => { L.auto.push([p, y]); }, nativeSetTitle: t => { L.title = t; }, nativeWho: () => ({ user: 'u', host: 'h' }), nativeLockGet: () => null, nativeLockSet: () => { }, nativeLockClear: () => { },
+        nativeBackup: () => ({}), nativeBackupList: () => [], nativeWrite: (p, t) => { if (/salt/.test(p)) throw 'dosya salt okunur'; window.__put(p, t); }, nativeRead: p => F[p] ? { text: F[p].t } : { error: 'dosya veya klasör bulunamadı' }, nativeStat: p => F[p] ? { mtime: F[p].m, size: F[p].t.length } : { error: 'yok' },
+        nativeRecent: p => { if (p) { L.recent = [p, ...L.recent.filter(x => x !== p)]; } return L.recent; }, nativeRecentRemove: p => { L.recent = p ? L.recent.filter(x => x !== p) : []; }, nativeActivate: p => { L.act.push(p); return p === 'C:\\baska\\acik.sysml'; }, nativeNewWindow: () => { }, nativeReveal: () => { }, nativeReady: () => { L.ready = 1; }, nativeLog: () => { },
+        nativeCloseReply: (...a) => { L.close.push(a); }, nativeDialog: (id, kind, name, flt, data) => { const p = window.__pick; if (kind === 'open') setTimeout(() => window.__ncb(id, p ? { path: p, text: F[p].t } : {})); else { if (p) window.__put(p, data); setTimeout(() => window.__ncb(id, p ? { path: p } : {})); } } };
+      for (const k in N) window[k] = async (...a) => N[k](...a); });
+    await p2.goto('file://' + FILE); await p2.waitForTimeout(500);
+    const nt = await p2.evaluate(async () => { const o = {}, wait = ms => new Promise(r => setTimeout(r, ms)), L = window.__log, body = n => { const m = JSON.parse(JSON.stringify(M)); m.els[m.rootId].name = n; return JSON.stringify(m); };
+      o.açılış = L.ready === 1 && dirty === false;
+      await window.__closeReq(); o.dokunulmamışÖrnekSormaz = L.close.at(-1)[1] === false;
+      window.__put('C:\\m\\a.sysml', body('ModelA')); window.__put('C:\\m\\b.sysml', body('ModelB'));
+      await openPath('C:\\m\\a.sysml'); o.sonDosya = E(M.rootId).name === 'ModelA' && L.recent[0] === 'C:\\m\\a.sysml' && !dirty;
+      await openPath('C:\\m\\b.sysml'); undo(); o.geriAlDosyaKarıştırmaz = E(M.rootId).name === 'ModelB' && curPath === 'C:\\m\\b.sysml';
+      o.başkaPencerede = await openPath('C:\\baska\\acik.sysml') === true && E(M.rootId).name === 'ModelB';
+      snap(); E(M.rootId).name = 'ModelB2'; afterChange(); o.değişti = dirty === true;
+      await window.__closeReq(); o.kapanışSorar = L.close.at(-1)[0] === 1 && L.close.at(-1)[1] === true && L.close.at(-1)[2] === 'b.sysml' && L.auto.at(-1)[1] === true;
+      await window.__closeSave(); o.kaydetVeKapat = L.close.at(-1)[0] === 2 && L.close.at(-1)[1] === false && /ModelB2/.test(window.__fs['C:\\m\\b.sysml'].t);
+      return o; });
+    /* başkasının değişikliği */
+    await p2.evaluate(async () => { await new Promise(r => setTimeout(r, 30)); window.__put('C:\\m\\b.sysml', 'BASKASI'); snap(); E(M.rootId).name = 'ModelB3'; });
+    asked.length = 0; answer = false; await p2.evaluate(() => saveJSON(false)); nt.dışDeğişiklikSorulur = asked.length === 1 && /başka bir kullanıcı/.test(asked[0]) && await p2.evaluate(() => window.__fs['C:\\m\\b.sysml'].t === 'BASKASI' && dirty);
+    answer = true; await p2.evaluate(() => saveJSON(false)); nt.onaylaYazılır = await p2.evaluate(() => /ModelB3/.test(window.__fs['C:\\m\\b.sysml'].t) && !dirty);
+    /* kaydetme hatası kapanışı durdurur */
+    nt.kayıtHatasıKapatmaz = await p2.evaluate(async () => { curPath = 'C:\\salt\\x.sysml'; snap(); await window.__closeSave(); const r = window.__log.close.at(-1); curPath = 'C:\\m\\b.sysml'; return r[0] === 2 && r[1] === true; });
+    /* alanda yazarken Ctrl+S */
+    await p2.evaluate(async () => { await saveJSON(false); ST.sel.clear(); ST.tsel = Object.values(M.els).find(e => e.kind === 'Block').id; ST.focus = 'tree'; renderProps(); });
+    const fld = p2.locator('#props input[type=text], #props input:not([type])').first(); await fld.fill('CtrlSBlok'); await fld.press('Control+s'); await p2.waitForTimeout(150);
+    nt.alandaCtrlS = await p2.evaluate(() => /CtrlSBlok/.test(window.__fs['C:\\m\\b.sysml'].t) && !dirty);
+    /* menü ve hakkında */
+    await p2.click('[data-act="fileMenu"]'); await p2.waitForTimeout(60); nt.sonDosyalarMenüsü = await p2.evaluate(() => { const t = document.querySelector('#ctx').textContent; hideMenu(); return /b\.sysml/.test(t) && /a\.sysml/.test(t) && /Yeni pencere/.test(t); });
+    nt.hakkında = await p2.evaluate(() => { SHELL = { version: APP_VER, mode: 'kurulu', webview: '1.2', dir: 'C:\\<b>x' }; aboutDialog(); const b = document.querySelector('#modalBox'); const r = b.textContent.includes(APP_VER) && /kurulu/.test(b.textContent) && !b.querySelector('b'); document.querySelector('[data-mclose]').click(); return r && document.querySelector('#modal').style.display === 'none'; });
+    ok('masaüstü: açılış, son dosyalar, başka pencerede açık dosya, geri al, kapanış onayı, dış değişiklik, Ctrl+S', Object.values(nt).every(Boolean) && !e2.length, { ...nt, e2 });
+    await p2.close(); }
+  { const dp = await page.evaluate(async () => { const o = {}, keep = M, wait = ms => new Promise(r => setTimeout(r, ms));
+      const drop = (name, txt) => { const dt = new DataTransfer(); dt.items.add(new File([txt], name)); const ev = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }); document.querySelector('#canvasWrap').dispatchEvent(ev); return ev.defaultPrevented; };
+      const m = JSON.parse(JSON.stringify(M)); m.els[m.rootId].name = 'Bırakılan';
+      o.engellenir = drop('x.sysml', JSON.stringify(m)); await wait(60); o.açılır = E(M.rootId).name === 'Bırakılan';
+      const n = Object.keys(M.els).length; o.diğer = drop('liste.xlsx', 'x'); await wait(30); o.diğerDeğiştirmez = Object.keys(M.els).length === n && E(M.rootId).name === 'Bırakılan'; undo(); o.geriAl = E(M.rootId).name !== 'Bırakılan';
+      const d = Object.values(M.els).find(e => e.kind === 'Diagram' && e.shapes.length); const _p = window.Window && Window.prototype; let printed = 0; printDiagram(d); const f = document.querySelector('#printFrame'); f.contentWindow.print = () => { printed++; }; await wait(320); o.yazdır = printed === 1 && !!f.contentDocument.querySelector('svg'); f.remove(); return o; });
+    ok('dosya bırakma sayfayı terk ettirmez ve modeli açar; yazdırma gizli çerçeveden', Object.values(dp).every(Boolean), dp); }
+
   console.log('8i) İngilizce arayüz (TR | EN)');
   await run(() => { setLang('en'); openD('@reqtable'); });
   await page.waitForTimeout(150);

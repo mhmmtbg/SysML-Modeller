@@ -97,7 +97,7 @@ function recoverNote(msg, diskPath){
   $('#recNote').onclick = async ev => { const a = ev.target.closest('[data-rn]'); if(!a) return; const k = a.dataset.rn;
     if(k === 'x'){ $('#recNote').remove(); return; }
     if(k === 'list'){ restoreDialog(); return; }
-    if(k === 'disk'){ if(!confirm('Kurtarılan değişiklikler bırakılıp diskteki kayıtlı sürüm açılsın mı?\n\nKurtarılan durum önce yedeklenir.')) return; BK_LAST.h = ''; await backupNow('kurtarılan oturum'); const r = await window.nativeRead(diskPath); if(r.error) return toast('Okunamadı: ' + r.error); const m = parseModelText(r.text); if(!m) return toast('Dosya okunamadı'); loadModel(m); afterLoad(); renderAll(); curPath = diskPath; dirty = false; updTitle(); persist(); $('#recNote').remove(); toast('Kayıtlı sürüm açıldı'); }
+    if(k === 'disk'){ if(!confirm('Kurtarılan değişiklikler bırakılıp diskteki kayıtlı sürüm açılsın mı?\n\nKurtarılan durum önce yedeklenir.')) return; BK_LAST.h = ''; await backupNow('kurtarılan oturum'); const r = await window.nativeRead(diskPath); if(r.error) return toast('Okunamadı: ' + r.error); const m = parseModelText(r.text); if(!m) return toast('Dosya okunamadı'); loadModel(m); afterLoad(); renderAll(); curPath = diskPath; dirty = false; diskMark(diskPath); updTitle(); persist(); $('#recNote').remove(); toast('Kayıtlı sürüm açıldı'); }
   };
 }
 {

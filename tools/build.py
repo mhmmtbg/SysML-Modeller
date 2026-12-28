@@ -27,5 +27,5 @@ dst = os.path.join(R, 'app/sysml-modeler.html')
 if '--check' in sys.argv:
     same = open(dst, encoding='utf-8').read() == out
     print('aynı' if same else 'FARKLI'); sys.exit(0 if same else 1)
-open(dst, 'w', encoding='utf-8').write(out)
+open(dst, 'w', encoding='utf-8', newline='\n').write(out)
 print('app/sysml-modeler.html yazıldı:', len(out), 'karakter,', len(glob.glob(os.path.join(R, 'src/js/*.js'))), 'modül')

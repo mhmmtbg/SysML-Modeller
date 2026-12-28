@@ -92,12 +92,15 @@ function pdfMenu(){
     {t:'Açık diyagram — A3 (yön otomatik)', dis:!d, f:() => exportPDF([d.id], {size:'A3', orient:'auto'})},
     {t:'Açık sekmelerdeki diyagramlar — A4', f:() => exportPDF(ST.open.filter(id => !isView(id)), {size:'A4', orient:'auto'})},
     {t:'Tüm diyagramlar (' + all.length + ') — A4', f:() => exportPDF(all.map(x => x.id), {size:'A4', orient:'auto'})},
-    '-', {t:'Yazdır (tarayıcı yazdırma penceresi)…', dis:!d || NATIVE, f:() => printDiagram(d)}]), 0);
+    '-', {t:'Yazdır…', k:'Ctrl+P', dis:!d, f:() => printDiagram(d)}]), 0);
 }
 function printDiagram(d){
   const r = diagramSVGStr(d); if(!r) return;
-  const w = window.open('', '_blank'); if(!w) return toast('Açılır pencere engellendi — PDF olarak kaydedin');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name)}</title><style>@page{size:${r.w >= r.h ? 'landscape' : 'portrait'};margin:10mm}body{margin:0;display:flex;justify-content:center}svg{max-width:100%;height:auto}</style></head><body>${r.str}</body></html>`);
-  w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch(e){ appErr('print', e); } }, 250);
+  /* gizli çerçeveden yazdırılır: açılır pencere engeline takılmaz, masaüstü sürümünde de çalışır */
+  const old = $('#printFrame'); if(old) old.remove();
+  const f = document.createElement('iframe'); f.id = 'printFrame'; f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; document.body.appendChild(f);
+  const w = f.contentWindow;
+  w.document.open(); w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.name)}</title><style>@page{size:${r.w >= r.h ? 'landscape' : 'portrait'};margin:10mm}body{margin:0;display:flex;justify-content:center}svg{max-width:100%;max-height:96vh;height:auto}</style></head><body>${r.str}</body></html>`);
+  w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch(e){ appErr('print', e); toast('Yazdırma penceresi açılamadı — PDF olarak kaydedin'); } }, 250);
 }
 

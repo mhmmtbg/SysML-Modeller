@@ -148,8 +148,10 @@ ACT.lang = () => setLang(LANG === 'en' ? 'tr' : 'en');
     if(info.argText) m = parseModelText(info.argText);
     if(m){ curPath = /\.(sysml|json)$/i.test(info.argPath || '') ? info.argPath : ''; dirty = !curPath; }
     else if(info.autosave){ m = parseModelText(info.autosave); if(m){ curPath = info.lastPath || ''; dirty = !!info.dirty || !curPath; } }
-    if(!m){ m = demo(); dirty = true; }
+    if(!m){ m = demo(); curPath = ''; dirty = false; }
     loadModel(m); renderAll(); updTitle(); persist();
+    if(curPath){ await diskMark(curPath); if(info.diskNewer) DISK.sig = 'eski'; }
+    if(typeof window.nativeReady === 'function') window.nativeReady().catch(e => appErr('nativeReady', e));
     runHooks(BOOT_HOOKS, 'boot', [Object.assign({native:true}, info)]);
     return;
   }

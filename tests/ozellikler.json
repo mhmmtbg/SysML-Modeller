@@ -54,6 +54,7 @@
   {"id": "F55", "ad": "Karanlık tema (türetilmiş palet)", "surum": "1.55", "unit": ["^karanlık palet"], "reg": ["Karanlık tema:"]},
   {"id": "F56", "ad": "ARES bütünleşmesi: paydaş metni, dosya / doğrudan çalıştırma, alan eşleme, reddetme, geri bildirim", "surum": "1.56", "unit": ["^ARES ham", "^ARES kabul", "^ARES gelen", "^ARES paketi"], "reg": ["ARES ile türet"]},
   {"id": "F57", "ad": "XMI sıralama diyagramı ve parametrik eşbenzetim", "surum": "1.57", "unit": ["^parametrik çözücü: geçici", "^sıralama ağacı"], "reg": ["XMI sıralama"]},
+  {"id": "F58", "ad": "Masaüstü bütünleşmesi: son dosyalar, kapanış onayı, dış değişiklik uyarısı, dosya bırakma, yazdırma", "surum": "1.58", "unit": [], "reg": ["masaüstü: açılış", "dosya bırakma sayfayı"]},
   {"id": "F41", "ad": "Performans (~6000 eleman)", "surum": "1.17", "reg": ["6000 elemanlı"]},
   {"id": "F42", "ad": "Kararlılık: tüm senaryolarda JavaScript hatası yok", "surum": "tümü", "reg": ["JavaScript hatası yok"]}
 ]

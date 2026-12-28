@@ -2,8 +2,8 @@
 
 _Bu dosya `node tools/ozellik-test.js` ile üretilir; elle düzenlemeyin._
 
-- Özellik: **57**, testle kapsanan: **57**
-- Birim testi adı: 130 (döngüyle üretilenler dahil olmayabilir), uçtan uca test: 61
+- Özellik: **58**, testle kapsanan: **58**
+- Birim testi adı: 130 (döngüyle üretilenler dahil olmayabilir), uçtan uca test: 63
 
 | No | Özellik | Sürüm | Birim testleri | Uçtan uca testler | Durum |
 |---|---|---|---|---|---|
@@ -62,5 +62,6 @@ _Bu dosya `node tools/ozellik-test.js` ile üretilir; elle düzenlemeyin._
 | F55 | Karanlık tema (türetilmiş palet) | 1.55 | 1: karanlık palet: açık zemin koyulaşır, koyu yazı açılır, vurgu ve beyaz yazı korunur, karşıtlık ≥ 7 | Karanlık tema: ters çevirme süzgeci yok, metin karşıtlığı ≥ 3, tuval beyaz, açık temaya dönüş temiz | ✓ |
 | F56 | ARES bütünleşmesi: paydaş metni, dosya / doğrudan çalıştırma, alan eşleme, reddetme, geri bildirim | 1.56 | 4: ARES ham çıktısı: seviye, ölçüt, TBD, kaynak ve çıktı içi üst gereksinim eşlenir; ARES kabul: alt önce, üst sonra kabul edilse de Derive kurulur; ölçüt/TBD özelliğe, kaynak müşteri isterine yazılır; açık TBD denetlenir; ARES gelen kutusu birikimlidir: ikinci çıktı öncekini "kaynak yok" yapmaz; reddedilen öneri yeniden açılmaz; geri bildirim kararı taşır; ARES paketi: paydaş metni ve seçenekler taşınır; bağlam paketi yanlışlıkla öneri diye alınamaz | ARES ile türet: kod denetimi, yalnız yerel adres, iş kuyruğu ve ilerleme (pencere kapalıyken durum çubuğu), sonuç sihirbaza düşer | ✓ |
 | F57 | XMI sıralama diyagramı ve parametrik eşbenzetim | 1.57 | 2: parametrik çözücü: geçici girdi (over) varsayılanın yerine geçer, model değişmez; sıralama ağacı: mesaj sırası ve fragment kapsamı diyagramdan okunur | XMI sıralama diyagramı: mesaj sırası, fragment ağacı ve yaşam çizgisi tipleri gidiş-dönüşte korunur (yerleşimli ve yerleşimsiz); parametrik eşbenzetim varsayılan kapalı, girdiyle değişir | ✓ |
+| F58 | Masaüstü bütünleşmesi: son dosyalar, kapanış onayı, dış değişiklik uyarısı, dosya bırakma, yazdırma | 1.58 | — | masaüstü: açılış, son dosyalar, başka pencerede açık dosya, geri al, kapanış onayı, dış değişiklik, Ctrl+S; dosya bırakma sayfayı terk ettirmez ve modeli açar; yazdırma gizli çerçeveden | ✓ |
 | F41 | Performans (~6000 eleman) | 1.17 | — | ~6000 elemanlı modelde işlemler 2 sn altında | ✓ |
 | F42 | Kararlılık: tüm senaryolarda JavaScript hatası yok | tümü | — | çalışma sırasında JavaScript hatası yok | ✓ |

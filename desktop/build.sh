@@ -1,10 +1,5 @@
 #!/usr/bin/env sh
-# SysML Modelleyici - Windows exe derleme betiği (Linux/macOS'ta çapraz derleme)
-# Gereksinim: Go 1.22+ ve internet erişimi (ilk derlemede bağımlılıklar indirilir)
+# SysML Modelleyici - taşınabilir Windows exe'si (Linux/macOS'ta çapraz derleme)
+# Gereksinim: Go 1.23+, Python 3 (pip install markdown); ilk derlemede internet
 set -e
-cd "$(dirname "$0")"
-cp ../app/sysml-modeler.html app.html
-go mod tidy
-mkdir -p ../dist
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H windowsgui -s -w" -o ../dist/SysMLModelleyici.exe .
-echo "Tamamlandı: dist/SysMLModelleyici.exe"
+exec python3 "$(dirname "$0")/../tools/paket.py" "$@"

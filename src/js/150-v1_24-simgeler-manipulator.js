@@ -105,8 +105,8 @@ const UI_RULES = [
 ];
 function uiIconFor(t){ t = String(t || '').trim(); if(!t) return ''; if(/^(\+|➕)\s/.test(t)) return 'plus'; for(const [re, n] of UI_RULES) if(re.test(t)) return n; return 'chev'; }
 /* araç çubuğu: düğme simgeleri (bazıları yalnız simge) */
-const TB_IC = {new:'new', open:'open', save:'save', saveAs:'saveas', saveHtml:'html', navBack:'back', navFwd:'fwd', undo:'undo', redo:'redo', exportMenu:'export', zout:'zout', zin:'zin', fit:'fit', grid:'grid', mini:'map', painter:'brush', reqMenu:'req', analysisMenu:'chart', toolsMenu:'tools', layoutMenu:'layout', iconMenu:'image', palette:'cmd', theme:'moon', help:'help', expandAll:'plus', collapseAll:'minus'};
-const TB_ONLY = new Set(['navBack', 'navFwd', 'undo', 'redo', 'zout', 'zin', 'fit', 'grid', 'mini', 'painter', 'iconMenu', 'theme', 'expandAll', 'collapseAll']);
+const TB_IC = {new:'new', open:'open', fileMenu:'chev', save:'save', saveAs:'saveas', saveHtml:'html', navBack:'back', navFwd:'fwd', undo:'undo', redo:'redo', exportMenu:'export', zout:'zout', zin:'zin', fit:'fit', grid:'grid', mini:'map', painter:'brush', reqMenu:'req', analysisMenu:'chart', toolsMenu:'tools', layoutMenu:'layout', iconMenu:'image', palette:'cmd', theme:'moon', help:'help', expandAll:'plus', collapseAll:'minus'};
+const TB_ONLY = new Set(['fileMenu', 'navBack', 'navFwd', 'undo', 'redo', 'zout', 'zin', 'fit', 'grid', 'mini', 'painter', 'iconMenu', 'theme', 'expandAll', 'collapseAll']);
 function decorateToolbar(){
   document.querySelectorAll('#toolbar button[data-act], #left .ph button[data-act]').forEach(b => {
     const a = b.dataset.act, n = TB_IC[a]; if(!n || b.querySelector('svg.uic')) return;

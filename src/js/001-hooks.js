@@ -8,7 +8,7 @@ const HOOKS = {props:[], menu:{tools:[], analysis:[], layout:[], req:[]}};
 const BOOT_HOOKS = [];
 /* durum çubuğu çizildikten sonra: f(statusEl) · simülasyon çubuğu çizildikten sonra (görünür ve SIM varken): f(bar) */
 const STATUS_HOOKS = [], SIMBAR_HOOKS = [];
-function appErr(where, e){ try { (window.APP_ERRS = window.APP_ERRS || []).push({t:new Date().toISOString(), where, msg:String(e && e.message || e), stack:String(e && e.stack || '').split('\n').slice(0, 3).join(' | ')}); if(window.APP_ERRS.length > 200) window.APP_ERRS.shift(); console.warn('[' + where + ']', e); } catch(_){} }
+function appErr(where, e){ try { (window.APP_ERRS = window.APP_ERRS || []).push({t:new Date().toISOString(), where, msg:String(e && e.message || e), stack:String(e && e.stack || '').split('\n').slice(0, 3).join(' | ')}); if(window.APP_ERRS.length > 200) window.APP_ERRS.shift(); console.warn('[' + where + ']', e); if(typeof window.nativeLog === 'function') window.nativeLog(where + ': ' + window.APP_ERRS[window.APP_ERRS.length - 1].msg + ' ' + window.APP_ERRS[window.APP_ERRS.length - 1].stack).catch(() => {}); } catch(_){} }
 function runHooks(list, where, args){ list.forEach((h, i) => { try { h.apply(null, args); } catch(e){ appErr(where + '#' + i, e); } }); }
 {
   const _rp0 = renderProps;
