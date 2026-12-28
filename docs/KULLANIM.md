@@ -1261,7 +1261,7 @@ Masaüstü uygulaması iki biçimde gelir; ikisi de aynı programdır, aynı aya
 - **Kurtarma:** Bilgisayar kapanır veya uygulama çökerse kaydedilmemiş iş bir sonraki açılışta geri gelir. Birden çok pencere yarım kaldıysa en sonuncusu açılır, diğerleri yedek olarak saklanır ve yeri bildirilir.
 - **Başkası değiştirdiyse:** Dosya siz açtıktan sonra diskte değiştiyse kaydetmeden önce sorulur.
 - **Ayarlar:** Dil, tema, ad gibi seçimler ve pencerenin yeri hatırlanır.
-- **Araçlar ▾ → Hakkında:** sürüm, çalışma biçimi ve ayar klasörü. Sorun bildirirken bu klasördeki `gunluk.txt` dosyasını ekleyin (dosya adları içerebilir, model içeriği yazılmaz).
+- **Araçlar ▾ → Hakkında:** sürüm, çalışma biçimi ve ayar klasörü. Sorun bildirirken bu klasördeki `gunluk.txt` dosyasını ekleyin (dosya adları ve hata iletileri içerir; modelin kendisi yazılmaz).
 
 **Bütün sürümlerde:** `.sysml` dosyasını pencereye sürükleyip bırakınca açılır; `Ctrl+P` açık diyagramı yazdırır; `Ctrl+S` bir alana yazarken de çalışır.
 

@@ -68,7 +68,7 @@ const UIP = {
   sigma:'M18 5H6l6 7-6 7h12', calc:'M5 3h14v18H5zM8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2',
   wave:'M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0', activity:'M3 12h4l3-8 4 16 3-8h4',
   star:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z',
-  dot:'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', chev:'M9 6l6 6-6 6',
+  dot:'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', chev:'M9 6l6 6-6 6', chevd:'M6 9l6 6 6-6',
   route:'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V9a4 4 0 0 1 4-4h6M18 9v6a4 4 0 0 1-4 4H8',
   connect:'M5 12h10M11 7l5 5-5 5M19 5v14', ruler:'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   folder:'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', home:'M3 11l9-8 9 8M5 9v12h14V9',
@@ -105,7 +105,7 @@ const UI_RULES = [
 ];
 function uiIconFor(t){ t = String(t || '').trim(); if(!t) return ''; if(/^(\+|➕)\s/.test(t)) return 'plus'; for(const [re, n] of UI_RULES) if(re.test(t)) return n; return 'chev'; }
 /* araç çubuğu: düğme simgeleri (bazıları yalnız simge) */
-const TB_IC = {new:'new', open:'open', fileMenu:'chev', save:'save', saveAs:'saveas', saveHtml:'html', navBack:'back', navFwd:'fwd', undo:'undo', redo:'redo', exportMenu:'export', zout:'zout', zin:'zin', fit:'fit', grid:'grid', mini:'map', painter:'brush', reqMenu:'req', analysisMenu:'chart', toolsMenu:'tools', layoutMenu:'layout', iconMenu:'image', palette:'cmd', theme:'moon', help:'help', expandAll:'plus', collapseAll:'minus'};
+const TB_IC = {new:'new', open:'open', fileMenu:'chevd', save:'save', saveAs:'saveas', saveHtml:'html', navBack:'back', navFwd:'fwd', undo:'undo', redo:'redo', exportMenu:'export', zout:'zout', zin:'zin', fit:'fit', grid:'grid', mini:'map', painter:'brush', reqMenu:'req', analysisMenu:'chart', toolsMenu:'tools', layoutMenu:'layout', iconMenu:'image', palette:'cmd', theme:'moon', help:'help', expandAll:'plus', collapseAll:'minus'};
 const TB_ONLY = new Set(['fileMenu', 'navBack', 'navFwd', 'undo', 'redo', 'zout', 'zin', 'fit', 'grid', 'mini', 'painter', 'iconMenu', 'theme', 'expandAll', 'collapseAll']);
 function decorateToolbar(){
   document.querySelectorAll('#toolbar button[data-act], #left .ph button[data-act]').forEach(b => {
