@@ -84,7 +84,7 @@ const setup = (...a) => spawnSync(SETUP, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/
   p.on('dialog', d => d.accept()); await p.evaluate(() => saveJSON(false)); await wait(400); ok('kurtarılan model kaydedilir', nameOf(A) === 'Model A2');
   fs.chmodSync(A, 0o444); await change(p, 'Model A3'); await p.evaluate(() => saveJSON(false)); const tst = await p.evaluate(() => document.querySelector('#toast').textContent + '|' + dirty); fs.chmodSync(A, 0o666); ok('salt okunur dosyada anlaşılır ileti, iş kaybolmaz', /salt okunur/.test(tst) && /true$/.test(tst), tst);
   await p.evaluate(() => saveJSON(false));
-  await p.evaluate(() => { const d = Object.values(M.els).find(e => e.kind === 'Diagram' && e.shapes.length); printDiagram(d); }); await wait(4000); shot('6-yazdir'); ps('tus', wins()[0].h, '{ESC}'); await wait(800);
+  await p.evaluate(() => { const d = Object.values(M.els).find(e => e.kind === 'Diagram' && e.shapes.length); printDiagram(d); }); const hedef = await until(() => new Promise(r => http.get('http://127.0.0.1:9333/json/list', x => { let t = ''; x.on('data', c => t += c); x.on('end', () => r(JSON.parse(t).map(y => y.type + ' ' + y.url).find(y => /:\/\/print/.test(y)))); }).on('error', () => r(null))), 10000); ok('Yazdır, Windows yazdırma önizlemesini açar', hedef, hedef); await wait(1500); shot('6-yazdir'); ps('tus', wins()[0].h, '{ESC}'); await wait(800);
   const son = await p.evaluate(() => window.nativeRecent('')); ok('son dosyalar listesi', son.length === 2 && /Model A/.test(son[0]), son.map(x => path.basename(x)));
   await quit();
 
