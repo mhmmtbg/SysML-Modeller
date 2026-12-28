@@ -84,7 +84,7 @@ Kapalı ağdaki, yönetici yetkisi olmayan bilgisayarlarda çalışmak üzere ta
 
 | Sürüm | Dosya | Nasıl çalışır |
 |---|---|---|
-| **Kurulu (Windows)** | `SysMLModelleyici-Kurulum-X.Y.Z.exe` | Kurulum sihirbazı; yönetici yetkisi istemez. Başlat menüsü, `.sysml` dosyasına çift tıklama, kaldırma kaydı. |
+| **Kurulu (Windows)** | `SysMLModelleyici-Kurulum-X.Y.Z.exe` ([Releases](../../releases)) | Kurulum sihirbazı; yönetici yetkisi istemez. Başlat menüsü, `.sysml` dosyasına çift tıklama, kaldırma kaydı. |
 | **Taşınabilir (Windows)** | `SysMLModelleyici.exe` ([Releases](../../releases) sayfasından) | Çift tıklayın. Kurulum ve yönetici yetkisi gerekmez; kendi penceresinde açılır. Windows dosya pencereleriyle kaydeder. |
 | **Tarayıcı** | [`app/sysml-modeler.html`](app/sysml-modeler.html) | Dosyayı indirip Edge veya Chrome ile açın. İnternet gerekmez. |
 

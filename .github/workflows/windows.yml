@@ -45,3 +45,30 @@ jobs:
           path: |
             dist/*
           retention-days: 30
+  # Yalnız vX.Y.Z etiketinde: Windows'ta denenmiş aynı dosyalar yayımlanır
+  yayin:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: paket
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: paket }
+      - name: Yayımla
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.ref_name }}' }
+        run: |
+          grep -q "APP_VER = '${TAG#v}'" src/js/000-core.js || { echo "Etiket ile APP_VER uyuşmuyor"; exit 1; }
+          mkdir y; cp "paket/SysMLModelleyici-Kurulum-${TAG#v}.exe" paket/SysMLModelleyici.exe paket/Kullanim-Kilavuzu.html y/; cp app/sysml-modeler.html y/SysML-Modelleyici.html
+          python3 - <<'P'
+          import hashlib, os, pathlib, re
+          v = os.environ['TAG'][1:]; s = open('CHANGELOG.md', encoding='utf-8').read()
+          n = re.search(r'^## v' + re.escape(v) + r'\b.*?\n(.*?)(?=^## v|\Z)', s, re.S | re.M).group(1).strip()
+          D = [(f'SysMLModelleyici-Kurulum-{v}.exe', 'Windows kurulumu (yönetici yetkisi istemez)'), ('SysMLModelleyici.exe', 'Windows, taşınabilir; kurulum gerekmez'), ('SysML-Modelleyici.html', 'Tarayıcı sürümü (Edge / Chrome)'), ('Kullanim-Kilavuzu.html', 'Kullanım kılavuzu')]
+          h = lambda f: hashlib.sha256(pathlib.Path('y', f).read_bytes()).hexdigest()
+          t = '## İndirme\n\n| Dosya | Ne için |\n|---|---|\n' + ''.join(f'| `{f}` | {a} |\n' for f, a in D) + '\nExe dosyaları dijital imzalı değildir; Windows SmartScreen uyarısı görünebilir.\n\n## Değişiklikler\n\n' + n
+          t += '\n\n<details><summary>SHA-256</summary>\n\n```\n' + ''.join(f'{h(f)}  {f}\n' for f, _ in D) + '```\n</details>\n'
+          open('not.md', 'w', encoding='utf-8').write(t)
+          P
+          gh release create "$TAG" y/* --verify-tag --title "SysML Modeller $TAG" --notes-file not.md

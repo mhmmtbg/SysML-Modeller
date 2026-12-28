@@ -66,6 +66,7 @@ Her kanca kendi `try/catch`'i içinde çalışır; hata `appErr()` ile günlüğ
 - Kullanıcı dosyası yalnız `writeSafe` ile yazılır. Yarım oturum, içeriği başka yere yazılmadan silinmez.
 - `kurulum.iss` içindeki `AppId` değiştirilmez; değişirse üzerine kurulum bozulur.
 - `.github/workflows/windows.yml` paketi Windows'ta üretir, `desktop/kabuk_test.go` ve `tests/windows.js`'i koşar; çıktı koşunun *Artifacts* bölümündedir (30 gün).
+- Yayın: `git tag vX.Y.Z && git push origin vX.Y.Z`. Denemeler geçerse aynı dosyalar Releases sayfasına konur; etiket `APP_VER` ile uyuşmalıdır.
 
 ## Test
 
