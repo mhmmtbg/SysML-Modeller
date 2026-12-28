@@ -71,4 +71,7 @@ jobs:
           t += '\n\n<details><summary>SHA-256</summary>\n\n```\n' + ''.join(f'{h(f)}  {f}\n' for f, _ in D) + '```\n</details>\n'
           open('not.md', 'w', encoding='utf-8').write(t)
           P
-          gh release create "$TAG" y/* --verify-tag --title "SysML Modeller $TAG" --notes-file not.md
+          # Sürüm GitHub arayüzünden açıldıysa dosyalar ve notlar ona eklenir
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "SysML Modeller $TAG" --notes-file not.md
+          gh release upload "$TAG" y/* --clobber
+          [ -n "$(gh release view "$TAG" --json body --jq .body)" ] || gh release edit "$TAG" --notes-file not.md
