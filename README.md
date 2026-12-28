@@ -80,15 +80,16 @@ Kapalı ağdaki, yönetici yetkisi olmayan bilgisayarlarda çalışmak üzere ta
 
 ## İndirme ve çalıştırma
 
-İki sürüm vardır; ikisi de aynı uygulamadır ve aynı model dosyalarını açar.
+Üç biçimi vardır; hepsi aynı uygulamadır ve aynı model dosyalarını açar.
 
 | Sürüm | Dosya | Nasıl çalışır |
 |---|---|---|
-| **Masaüstü (Windows)** | `SysMLModelleyici.exe` ([Releases](../../releases) sayfasından) | Çift tıklayın. Kurulum ve yönetici yetkisi gerekmez; kendi penceresinde açılır. Windows dosya pencereleriyle kaydeder. |
+| **Kurulu (Windows)** | `SysMLModelleyici-Kurulum-X.Y.Z.exe` | Kurulum sihirbazı; yönetici yetkisi istemez. Başlat menüsü, `.sysml` dosyasına çift tıklama, kaldırma kaydı. |
+| **Taşınabilir (Windows)** | `SysMLModelleyici.exe` ([Releases](../../releases) sayfasından) | Çift tıklayın. Kurulum ve yönetici yetkisi gerekmez; kendi penceresinde açılır. Windows dosya pencereleriyle kaydeder. |
 | **Tarayıcı** | [`app/sysml-modeler.html`](app/sysml-modeler.html) | Dosyayı indirip Edge veya Chrome ile açın. İnternet gerekmez. |
 
 > Exe sürümü ekranı göstermek için Windows'ta yerleşik gelen **Microsoft Edge WebView2** bileşenini kullanır (Windows 10/11'de normalde yüklüdür).
-> Exe dijital imzalı değildir; kurum güvenlik politikası engellerse HTML sürümünü kullanın.
+> Exe ve kurulum dijital imzalı değildir; Windows SmartScreen uyarısı görünebilir; kurum güvenlik politikası engellerse HTML sürümünü kullanın.
 
 ## Hızlı başlangıç
 
@@ -148,8 +149,9 @@ PNG çıktısı örneği:
 ```
 app/sysml-modeler.html   Uygulamanın tamamı (tek dosya, bağımlılıksız HTML/JS/SVG)
 desktop/                 Windows masaüstü sarmalayıcısı (Go + WebView2)
-  main.go                Pencere, dosya diyalogları, otomatik kayıt
-  build.bat / build.sh   exe derleme betikleri
+  *.go                   Pencere, dosya diyalogları, oturum kurtarma, güvenli yazma
+  kurulum.iss            Kurulum paketi (Inno Setup)
+  build.bat / build.sh   Paketleme (tools/paket.py)
 docs/                    Kullanım kılavuzu ve ekran görüntüleri
 tests/regression.js      Otomatik regresyon testi (başsız Chromium, Playwright)
 assets/icon.png          Uygulama ikonu

@@ -1,5 +1,21 @@
 # Değişiklik Günlüğü
 
+## v1.58.0 — 2026-12-28
+
+- **Kurulumlu Windows sürümü:** yönetici yetkisi istemeyen kurulum (Türkçe / İngilizce), Başlat menüsü, `.sysml` ilişkisi, üzerine kurulum, kaldırma, sessiz kurulum. Taşınabilir exe ve HTML sürmeye devam eder
+- **Masaüstü kabuğu yeniden yazıldı** (kurulu ve taşınabilir ortak): kapanışta kaydetme sorusu, son dosyalar, çoklu pencere, pencere yeri, çökme sonrası kurtarma, günlük, anlaşılır dosya hataları
+- Düzeltme (masaüstü): iki pencere aynı otomatik kaydı eziyordu; her pencerenin kendi oturumu var
+- Düzeltme (masaüstü): kaydedilmiş model yeniden açılırken diskteki güncel dosya yerine eski otomatik kayıt geliyordu
+- Düzeltme (masaüstü): dosyayla açılan modelde sayfa yenilenirse kaydedilmemiş değişiklikler siliniyordu
+- Düzeltme (masaüstü): dil, tema gibi ayarlar kapanınca kayboluyordu; %125 ve üzeri ekran ölçeğinde görüntü bulanıktı; küçük ekranda pencere taşabiliyordu
+- Düzeltme (masaüstü): dosya açtıktan sonra Geri al, önceki modelin içeriğini yeni dosyanın yoluna taşıyabiliyordu
+- Düzeltme (masaüstü): kaydetme başarısız olursa dosya yarım kalabiliyordu; "Model" yedekleri temizlenirken "Model_v2" yedekleri silinebiliyordu
+- Dosya siz açtıktan sonra diskte değiştiyse kaydetmeden önce sorulur (masaüstü)
+- Düzeltme (tüm sürümler): pencereye bırakılan dosya sayfayı terk ettiriyordu; artık model açılır
+- Düzeltme (tüm sürümler): bir alana yazarken `Ctrl+S` modeli kaydetmiyordu; kaydetme sürerken yapılan değişiklik kaydedilmiş sayılıyordu
+- Yazdırma açılır pencere yerine gizli çerçeve kullanır ve masaüstünde de çalışır (`Ctrl+P`); Araçlar → Hakkında
+- Windows'ta uçtan uca deneme (`tests/windows.js`): kur, çalıştır, çökert, kurtar, kaldır
+
 ## v1.57.0 — 2026-12-23
 
 - **XMI'da sıralama diyagramları:** etkileşim, yaşam çizgisi (tipiyle), mesaj (senkron / asenkron / yanıt, found / lost), birleşik parça (alt / opt / loop…; koşullar ve iç içe yapı) ve `ref` UML 2.5 `uml:Interaction` olarak dışa ve içe aktarılır. Yerleşim bilgisi olmayan dosyada diyagram mesaj sırasından kurulur. Gidiş–dönüş kendi dosyalarımızla doğrulandı; **Cameo'da açılışı denenmedi**

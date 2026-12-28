@@ -56,6 +56,17 @@ DERIVE_RULES.push({id:'kural', tr:'Ad', doc:'Açıklama', opts:[['anahtar', 'Se�
 
 Her kanca kendi `try/catch`'i içinde çalışır; hata `appErr()` ile günlüğe yazılır, diğer kancalar çalışmaya devam eder.
 
+## Masaüstü kabuğu ve paketleme
+
+`desktop/` Go + WebView2; taşınabilir ve kurulu sürüm aynı exe'dir (yanında `unins*.exe` varsa kurulu sayılır). `main.go` açılış kararı, `pencere.go` pencere ve kapanış, `kopru.go` `native*` işlevleri, `oturum.go` oturum / ayar / son dosya, `dosya.go` güvenli yazma, `gunluk.go` günlük.
+
+- `python3 tools/paket.py` → `dist/SysMLModelleyici.exe` ve kılavuz; `--kurulum` (Windows, Inno Setup 6) kurulum paketini de üretir. Sürüm yalnız `APP_VER`'dedir.
+- Yeni `native*` işlevi `natives` haritasına eklenir; sayfada `hasNat('nativeX')` ile denetlenir. İşlevler sırayla ve arayüz iş parçacığı dışında çalışır; pencereye dokunan iş `a.post` ile verilir.
+- Sayfa ayarı `localStorage`'a `sysml-` önekiyle yazılırsa kabuk onu `ayarlar.json`'a kendiliğinden aktarır (yerel adres her açılışta değişir).
+- Kullanıcı dosyası yalnız `writeSafe` ile yazılır. Yarım oturum, içeriği başka yere yazılmadan silinmez.
+- `kurulum.iss` içindeki `AppId` değiştirilmez; değişirse üzerine kurulum bozulur.
+- `.github/workflows/windows.yml` paketi Windows'ta üretir, `desktop/kabuk_test.go` ve `tests/windows.js`'i koşar; çıktı koşunun *Artifacts* bölümündedir (30 gün).
+
 ## Test
 
 - `node tests/regression.js` — tarayıcıda uçtan uca regresyon (Playwright).

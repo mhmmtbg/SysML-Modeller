@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           python -c "import shutil; shutil.copy('app/sysml-modeler.html','desktop/app.html')"
-          cd desktop; if (Test-Path go.sum) { go mod verify } else { go mod tidy }; Get-Content go.sum
+          cd desktop; go mod download; go mod verify; if ($LASTEXITCODE) { exit 1 }
       - name: Kabuk testleri
         run: cd desktop && go vet -unsafeptr=false . && go test ./...
       - name: Paketleme
@@ -44,5 +44,4 @@ jobs:
           name: windows
           path: |
             dist/*
-            desktop/go.sum
           retention-days: 30

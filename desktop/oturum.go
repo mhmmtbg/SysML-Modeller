@@ -95,7 +95,21 @@ func updateState(f func(*state)) {
 	})
 }
 
+// Kısa (8.3) yol adını uzun hâline çevirir: aynı dosya iki ayrı dosya gibi görünmesin
+func longPath(p string) string {
+	q := strPtr(p)
+	if q == nil {
+		return p
+	}
+	b := make([]uint16, 32768)
+	if n, err := windows.GetLongPathName(q, &b[0], uint32(len(b))); err != nil || n == 0 || n >= uint32(len(b)) {
+		return p
+	}
+	return windows.UTF16ToString(b)
+}
+
 func addRecent(p string) {
+	p = longPath(p)
 	updateState(func(s *state) {
 		s.LastPath = p
 		s.LastDir = filepath.Dir(p)

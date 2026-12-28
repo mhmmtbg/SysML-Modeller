@@ -1238,6 +1238,33 @@ Durum makinesi veya aktivite simülasyonunda, bağlam bloğunun ya da part'ları
 
 Başkasından gelen `.sysml`, `.sysmod` veya HTML modeli açılırken yapısal alanlar denetlenir, geçersiz değerler düzeltilir ve metinler yalnız metin olarak gösterilir. Uygulama kendi betiği dışında hiçbir kodu çalıştırmaz ve internete bağlanmaz; tek izinli ağ adresi bu bilgisayardaki ARES servisidir.
 
+## 5at. Kurulu Windows sürümü ve masaüstü özellikleri
+
+Masaüstü uygulaması iki biçimde gelir; ikisi de aynı programdır, aynı ayarları ve dosyaları kullanır:
+
+| | Kurulu | Taşınabilir |
+|---|---|---|
+| Dosya | `SysMLModelleyici-Kurulum-X.Y.Z.exe` | `SysMLModelleyici.exe` |
+| Başlat menüsü, isteğe bağlı masaüstü kısayolu | Var | Yok |
+| `.sysml` dosyasına çift tıklayınca açma | Var | Yok (dosyayı exe'nin üzerine bırakın) |
+| Kaldırma | Windows Ayarlar → Uygulamalar | Dosyayı silin |
+
+**Kurulum** yönetici yetkisi istemez; yalnız sizin kullanıcınıza kurulur. İlk ekranda "tüm kullanıcılar" seçilirse yönetici parolası gerekir. Yeni sürüm eskisinin üzerine kurulur; ayarlarınız korunur. Uygulama açıkken kurulum başlamaz, önce kapatmanızı ister. Sessiz kurulum: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+
+**Dijital imza:** Kurulum ve exe imzalı değildir. Windows "Windows bilgisayarınızı korudu" uyarısı gösterebilir (**Ek bilgi → Yine de çalıştır**). Kurumsal bilgisayarda bu ekran kapalıysa bilgi işlem biriminize danışın veya HTML sürümünü kullanın.
+
+**Çalışma özellikleri** (kurulu ve taşınabilir):
+
+- **Son dosyalar:** *Aç* düğmesinin yanındaki **▾**. Aynı menüde *Yeni pencere* ve *Dosyayı klasöründe göster* vardır.
+- **Pencereler:** Her model kendi penceresinde açılabilir. Zaten açık olan bir dosyayı yeniden açarsanız var olan pencere öne gelir.
+- **Kapanışta sorma:** Kaydedilmemiş değişiklik varsa *Evet / Hayır / İptal* sorulur. *Hayır* derseniz değişiklikler bırakılır.
+- **Kurtarma:** Bilgisayar kapanır veya uygulama çökerse kaydedilmemiş iş bir sonraki açılışta geri gelir. Birden çok pencere yarım kaldıysa en sonuncusu açılır, diğerleri yedek olarak saklanır ve yeri bildirilir.
+- **Başkası değiştirdiyse:** Dosya siz açtıktan sonra diskte değiştiyse kaydetmeden önce sorulur.
+- **Ayarlar:** Dil, tema, ad gibi seçimler ve pencerenin yeri hatırlanır.
+- **Araçlar ▾ → Hakkında:** sürüm, çalışma biçimi ve ayar klasörü. Sorun bildirirken bu klasördeki `gunluk.txt` dosyasını ekleyin (dosya adları içerebilir, model içeriği yazılmaz).
+
+**Bütün sürümlerde:** `.sysml` dosyasını pencereye sürükleyip bırakınca açılır; `Ctrl+P` açık diyagramı yazdırır; `Ctrl+S` bir alana yazarken de çalışır.
+
 ## 6. Otomatik düzen ve hizalama
 
 **Düzen ▾** menüsü (`Ctrl+Shift+L` ilk düzeni uygular) veya boş alana sağ tık → *Otomatik düzen*.
@@ -1306,14 +1333,14 @@ Seçili elemana göre alanlar değişir:
 
 | İşlem | HTML sürümü | Masaüstü (exe) sürümü |
 |---|---|---|
-| Otomatik kayıt | Tarayıcının yerel deposuna | `%LOCALAPPDATA%\SysMLModelleyici\autosave.sysml` |
+| Otomatik kayıt | Tarayıcının yerel deposuna | `%LOCALAPPDATA%\SysMLModelleyici\oturum` (pencere başına) |
 | **Kaydet** (`Ctrl+S`) | `.sysml.json` dosyası indirir | Aynı `.sysml` dosyasının üzerine yazar; ilk seferde konum sorar |
 | **Farklı kaydet** (`Ctrl+Shift+S`) | — | Windows kaydet penceresi |
 | **Aç** (`Ctrl+O`) | `.sysml`, `.json` veya gömülü `.html` | Aynı, Windows aç penceresiyle |
 | **HTML kaydet** | Modeli içine gömülü uygulama dosyası üretir | Aynı |
 
-- Masaüstü sürümde kaydedilmemiş değişiklik varsa pencere başlığında `*` görünür. Uygulama kapatılsa bile son durum otomatik kayıttan geri gelir.
-- Bir `.sysml` dosyasını **exe'nin üzerine sürükleyip bırakırsanız** uygulama o dosyayla açılır.
+- Masaüstü sürümde kaydedilmemiş değişiklik varsa pencere başlığında `*` görünür. Kapatırken kaydetmek isteyip istemediğiniz sorulur; beklenmedik kapanmada son durum otomatik kayıttan geri gelir.
+- Bir `.sysml` dosyasını **exe'nin üzerine sürükleyip bırakırsanız** uygulama o dosyayla açılır. Kurulu sürümde dosyaya çift tıklamak yeterlidir (bkz. 5at).
 - **Paylaşma:** *HTML olarak kaydet* ile üretilen dosyayı gönderdiğiniz kişi, hiçbir şey kurmadan açıp modeli hazır görür.
 - İki sürüm aynı dosya biçimini kullanır; biriyle kaydedilen model diğeriyle açılır.
 - **Eski ve bozuk dosyalar:** Önceki sürümlerle kaydedilmiş dosyalar açılırken otomatik olarak yeni biçime yükseltilir. Dosyada tutarsızlık varsa (sahibi silinmiş eleman, ucu olmayan ilişki, diyagramda karşılığı kalmamış şekil vb.) uygulama bunları düzeltir ve alt kısımda *"Model onarıldı: …"* bildirimiyle ne yaptığını söyler. Onarılan modeli kaydettiğinizde düzeltmeler kalıcı olur.

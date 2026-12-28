@@ -46,7 +46,7 @@ func parseArgs(a []string) args {
 		case strings.HasPrefix(a[i], "--"):
 		case r.path == "" && a[i] != "":
 			if p, err := filepath.Abs(a[i]); err == nil {
-				r.path = p
+				r.path = longPath(p)
 			} else {
 				r.path = a[i]
 			}
